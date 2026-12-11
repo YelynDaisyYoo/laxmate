@@ -1,0 +1,68 @@
+name: api-deploy
+
+# Deploys the API to Cloud Run after tests pass on main.
+# One-time GCP setup: docs/setup-gcp.md
+
+on:
+  workflow_run:
+    workflows: [api-ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # lets GitHub sign in to GCP without a stored key (Workload Identity Federation)
+
+env:
+  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  REGION: ${{ vars.GCP_REGION }}
+  SERVICE: laxmate-api
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/laxmate/api
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push image
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          TAG="${IMAGE}:${{ github.event.workflow_run.head_sha || github.sha }}"
+          docker build -t "$TAG" api
+          docker push "$TAG"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Deploy to Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE }}
+          region: ${{ env.REGION }}
+          image: ${{ env.TAG }}
+          flags: >-
+            --service-account=${{ vars.RUNTIME_SA }}
+            --allow-unauthenticated
+            --max-instances=3
+          env_vars: |
+            ENV=prod
+            SUPABASE_URL=${{ vars.SUPABASE_URL }}
+            CORS_ORIGINS=${{ vars.CORS_ORIGINS }}
+          secrets: |
+            DATABASE_URL=database-url:latest
+
+      - name: Smoke test
+        run: |
+          URL=$(gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)')
+          curl --fail --silent "$URL/health"
