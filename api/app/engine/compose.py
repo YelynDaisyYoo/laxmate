@@ -1,0 +1,267 @@
+"""Session composition, time allocation, partial regeneration and alternatives
+(ported from v1 compose.ts). Same seed gives the same session."""
+
+import math
+import time
+from collections.abc import Callable
+
+from app.engine.rules import (
+    COOLDOWN_SKILL,
+    MIN_DRILL_MINUTES,
+    PHASE_RATIO,
+    WARMUP_SKILL,
+    difficulty_rank,
+    filter_drills,
+    is_cooldown,
+    is_warmup,
+)
+from app.engine.types import (
+    PHASES,
+    ComposeResult,
+    Conditions,
+    EngineDrill,
+    NoCandidatesError,
+    Phase,
+    PhaseBudgets,
+    PlanItem,
+)
+
+_M32 = 0xFFFFFFFF
+
+
+def _imul(a: int, b: int) -> int:
+    return (a * b) & _M32
+
+
+def seeded_random(seed: int) -> Callable[[], float]:
+    """mulberry32, bit-for-bit the same as the v1 TypeScript version."""
+    state = seed & _M32
+
+    def next_value() -> float:
+        nonlocal state
+        state = (state + 0x6D2B79F5) & _M32
+        t = state
+        t = _imul(t ^ (t >> 15), t | 1)
+        t = (t ^ ((t + _imul(t ^ (t >> 7), t | 61)) & _M32)) & _M32
+        return ((t ^ (t >> 14)) & _M32) / 4294967296
+
+    return next_value
+
+
+def default_seed() -> int:
+    return time.time_ns() // 1_000_000
+
+
+def _js_round(x: float) -> int:
+    """Math.round: halves go up (Python's round() goes to even)."""
+    return math.floor(x + 0.5)
+
+
+def phase_budgets(total_minutes: int) -> PhaseBudgets:
+    warmup = max(3, _js_round(total_minutes * PHASE_RATIO["warmup"]))
+    cooldown = max(MIN_DRILL_MINUTES, _js_round(total_minutes * PHASE_RATIO["cooldown"]))
+    return {"warmup": warmup, "main": total_minutes - warmup - cooldown, "cooldown": cooldown}
+
+
+def build_pools(candidates: list[EngineDrill]) -> dict[Phase, list[EngineDrill]]:
+    """Split candidates by phase. Warm-up and cool-down drills never go into main."""
+    return {
+        "warmup": [d for d in candidates if is_warmup(d)],
+        "main": [d for d in candidates if not is_warmup(d) and not is_cooldown(d)],
+        "cooldown": [d for d in candidates if is_cooldown(d)],
+    }
+
+
+def _rank_pool(
+    pool: list[EngineDrill], c: Conditions, phase: Phase, random: Callable[[], float]
+) -> list[EngineDrill]:
+    level = difficulty_rank(c.experience)
+    keyed = []
+    for d in pool:
+        # Drills that cover more target skills go first in main.
+        target = -sum(1 for s in c.target_skills if s in d.skills) if phase == "main" else 0
+        gap = abs(difficulty_rank(d.difficulty) - level)
+        keyed.append((target, gap, random(), d))
+    keyed.sort(key=lambda k: (k[0], k[1], k[2]))
+    return [k[3] for k in keyed]
+
+
+def fill_phase(
+    ranked: list[EngineDrill], phase: Phase, budget: int, used: set[str]
+) -> tuple[list[PlanItem], bool]:
+    """Fill a phase's minutes with drills at their default length. Returns (items, shortage)."""
+    items: list[PlanItem] = []
+    remaining = budget
+    for d in ranked:
+        if remaining <= 0:
+            break
+        if d.id in used:
+            continue
+        minutes = min(d.default_minutes, remaining)
+        # Leftover shorter than a drill's minimum goes to this drill.
+        if 0 < remaining - minutes < MIN_DRILL_MINUTES:
+            minutes = remaining
+        items.append(PlanItem(drill_id=d.id, phase=phase, minutes=minutes))
+        used.add(d.id)
+        remaining -= minutes
+    shortage = False
+    if remaining > 0 and items:
+        # Not enough candidates: spread the leftover over the chosen drills.
+        shortage = True
+        each = remaining // len(items)
+        for it in items:
+            it.minutes += each
+        items[-1].minutes += remaining - each * len(items)
+    if phase == "main" and budget >= 20 and len(items) < 2:
+        shortage = True
+    return items, shortage
+
+
+_CONTACT_ORDER = {"none": 0, "limited": 1, "full": 2}
+
+
+def order_progression(items: list[PlanItem], drills: list[EngineDrill]) -> list[PlanItem]:
+    """Main phase order: easy, no-contact drills first, then harder and competitive ones."""
+    by_id = {d.id: d for d in drills}
+
+    def score(it: PlanItem) -> int:
+        d = by_id.get(it.drill_id)
+        if d is None:
+            return 0
+        return (
+            difficulty_rank(d.difficulty) * 10
+            + _CONTACT_ORDER[d.contact_level] * 3
+            + (1 if d.min_players > 4 else 0)
+        )
+
+    return sorted(items, key=score)
+
+
+def _no_contact_fallback(main_pool: list[EngineDrill]) -> list[EngineDrill]:
+    return sorted(
+        (d for d in main_pool if d.contact_level == "none"),
+        key=lambda d: (difficulty_rank(d.difficulty), d.default_minutes),
+    )
+
+
+def compose_session(
+    drills: list[EngineDrill], c: Conditions, seed: int | None = None
+) -> ComposeResult:
+    """Build a session from the rules alone."""
+    random = seeded_random(default_seed() if seed is None else seed)
+    pools = build_pools(filter_drills(drills, c))
+    if not pools["main"]:
+        raise NoCandidatesError()
+
+    budgets = phase_budgets(c.total_minutes)
+    used: set[str] = set()
+    shortage: list[Phase] = []
+    by_phase: dict[Phase, list[PlanItem]] = {}
+
+    # Fix warm-up and cool-down first so their fallbacks don't clash with main.
+    for phase in ("warmup", "cooldown", "main"):
+        pool = pools[phase]
+        if not pool and phase != "main":
+            pool = _no_contact_fallback(pools["main"])
+            shortage.append(phase)
+        ranked = _rank_pool(pool, c, phase, random)
+        items, short = fill_phase(ranked, phase, budgets[phase], used)
+        if not items:
+            raise NoCandidatesError()
+        if short and phase not in shortage:
+            shortage.append(phase)
+        by_phase[phase] = order_progression(items, drills) if phase == "main" else items
+
+    def pool_ids(phase: Phase) -> list[str]:
+        pool = pools[phase] or _no_contact_fallback(pools["main"])
+        return [d.id for d in pool]
+
+    return ComposeResult(
+        items=[it for p in PHASES for it in by_phase.get(p, [])],
+        budgets=budgets,
+        shortage=shortage,
+        pools={
+            "warmup": pool_ids("warmup"),
+            "main": [d.id for d in pools["main"]],
+            "cooldown": pool_ids("cooldown"),
+        },
+    )
+
+
+def regenerate_phase(
+    current: list[PlanItem],
+    phase: Phase,
+    drills: list[EngineDrill],
+    c: Conditions,
+    seed: int | None = None,
+) -> list[PlanItem]:
+    """Rebuild one phase; the other phases stay as they are and are never duplicated."""
+    random = seeded_random(default_seed() if seed is None else seed)
+    pools = build_pools(filter_drills(drills, c))
+    pool = pools[phase] or [d for d in pools["main"] if d.contact_level == "none"]
+
+    keep = [it for it in current if it.phase != phase]
+    used = {it.drill_id for it in keep}
+    budget = (
+        sum(it.minutes for it in current if it.phase == phase)
+        or phase_budgets(c.total_minutes)[phase]
+    )
+
+    ranked = _rank_pool(pool, c, phase, random)
+    # Prefer a different line-up: push the drills already in this phase to the back.
+    previous = {it.drill_id for it in current if it.phase == phase}
+    ranked.sort(key=lambda d: d.id in previous)
+
+    filled, _ = fill_phase(ranked, phase, budget, used)
+    if not filled:
+        raise NoCandidatesError("이 구간에 다시 넣을 수 있는 드릴이 없어요.")
+    items = order_progression(filled, drills) if phase == "main" else filled
+    return [
+        it for p in PHASES for it in (items if p == phase else [k for k in keep if k.phase == p])
+    ]
+
+
+def find_alternatives(
+    current: list[PlanItem],
+    target: PlanItem,
+    drills: list[EngineDrill],
+    c: Conditions,
+    count: int = 3,
+) -> list[EngineDrill]:
+    """Drills that can replace `target` under the same conditions (3 by default)."""
+    pools = build_pools(filter_drills(drills, c))
+    pool = pools[target.phase] or [d for d in pools["main"] if d.contact_level == "none"]
+    in_plan = {it.drill_id for it in current}
+    original = next((d for d in drills if d.id == target.drill_id), None)
+
+    def overlap(d: EngineDrill) -> int:
+        if original is None:
+            return 0
+        return sum(
+            1 for s in d.skills if s not in (WARMUP_SKILL, COOLDOWN_SKILL) and s in original.skills
+        )
+
+    options = [d for d in pool if d.id not in in_plan]
+    options.sort(key=lambda d: (-overlap(d), abs(d.default_minutes - target.minutes)))
+    return options[:count]
+
+
+def summarize(items: list[PlanItem]) -> dict[str, int]:
+    total = {"warmup": 0, "main": 0, "cooldown": 0, "total": 0}
+    for it in items:
+        total[it.phase] += it.minutes
+        total["total"] += it.minutes
+    return total
+
+
+def validate_edit(items: list[PlanItem]) -> list[str]:
+    """Edited session rules: each phase non-empty, drills ≥ 2 minutes, no duplicates."""
+    errors: list[str] = []
+    for phase in PHASES:
+        if not any(it.phase == phase for it in items):
+            errors.append("워밍업·메인·쿨다운에 드릴이 하나 이상 있어야 해요.")
+    if any(it.minutes < MIN_DRILL_MINUTES for it in items):
+        errors.append(f"드릴 시간은 {MIN_DRILL_MINUTES}분 이상이어야 해요.")
+    if len({it.drill_id for it in items}) != len(items):
+        errors.append("같은 드릴이 두 번 들어 있어요.")
+    return list(dict.fromkeys(errors))

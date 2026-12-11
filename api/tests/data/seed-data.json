@@ -1,0 +1,1440 @@
+{
+  "_note": "식시즈 남녀 공통 드릴. reviewed=false인 드릴은 검수 전이라 훈련 생성에서 제외됨(검수 후 true로). ref는 참고 출처 메모(앱에 표시 안 됨). scripts/build-seed.mjs가 seed.sql을 생성함",
+  "skills": [
+    {
+      "id": 1,
+      "name": "워밍업"
+    },
+    {
+      "id": 2,
+      "name": "쿨다운"
+    },
+    {
+      "id": 3,
+      "name": "스틱워크"
+    },
+    {
+      "id": 4,
+      "name": "패스·캐치"
+    },
+    {
+      "id": 5,
+      "name": "그라운드볼"
+    },
+    {
+      "id": 6,
+      "name": "슈팅"
+    },
+    {
+      "id": 7,
+      "name": "1:1 공격"
+    },
+    {
+      "id": 8,
+      "name": "1:1 수비"
+    },
+    {
+      "id": 9,
+      "name": "트랜지션"
+    },
+    {
+      "id": 10,
+      "name": "팀 공격"
+    },
+    {
+      "id": 11,
+      "name": "골리"
+    },
+    {
+      "id": 12,
+      "name": "컨디셔닝"
+    }
+  ],
+  "drills": [
+    {
+      "key": "dynamic-warmup",
+      "name": "Dynamic Warm-Up Run",
+      "purpose": "관절 가동 범위를 넓히고 체온을 올려 부상을 예방함",
+      "steps": [
+        "가볍게 조깅하며 코트 폭을 2회 왕복",
+        "하이니·버트킥·사이드 셔플을 각각 1회 왕복",
+        "런지 워크·인치웜으로 하체와 어깨를 풀어줌",
+        "마지막 왕복은 70% 속도로 가속"
+      ],
+      "cautions": "반동을 크게 주지 말고 통증이 있으면 강도를 낮춤",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 0,
+      "space_required": "small",
+      "skills": [
+        "워밍업",
+        "컨디셔닝"
+      ]
+    },
+    {
+      "key": "stick-warmup",
+      "name": "Two-Hand Cradle Warm-Up",
+      "purpose": "스틱 감각을 깨우고 양손 크래들 리듬을 맞춤",
+      "steps": [
+        "제자리에서 오른손 크래들 30초, 왼손 30초",
+        "걸으면서 크래들하며 손을 바꿈(스위치) 10회",
+        "조깅하며 크래들 유지, 신호마다 방향 전환",
+        "토스 앤 캐치로 공을 머리 위로 띄워 받기 10회"
+      ],
+      "cautions": "공을 보지 않고 시선을 앞에 두는 것이 목표",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 6,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "small",
+      "skills": [
+        "워밍업",
+        "스틱워크"
+      ]
+    },
+    {
+      "key": "partner-passing",
+      "name": "Partner Passing Line",
+      "purpose": "짧은 거리에서 정확한 패스·캐치 폼을 다짐",
+      "steps": [
+        "2인 1조로 8~10m 간격을 두고 마주 섬",
+        "오른손 패스 20회, 왼손 패스 20회",
+        "캐치 후 한 번 크래들하고 바로 패스",
+        "익숙해지면 간격을 15m로 늘림"
+      ],
+      "cautions": "타깃(받는 사람의 스틱 머리)을 정확히 겨냥함",
+      "min_players": 2,
+      "max_players": 30,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "small",
+      "skills": [
+        "워밍업",
+        "패스·캐치"
+      ]
+    },
+    {
+      "key": "wall-ball",
+      "name": "Wall Ball Routine",
+      "purpose": "혼자서 많은 반복으로 패스·캐치 정확도를 높임",
+      "steps": [
+        "벽에서 4~5m 떨어져 섬",
+        "오른손 오버핸드 30회, 왼손 30회",
+        "원핸드 캐치·퀵스틱(캐치 즉시 던지기) 각 20회",
+        "크로스핸드·비하인드 더 백 등 변형 패스 10회씩"
+      ],
+      "cautions": "벽 사용이 허용된 장소에서만 진행하고 주변 사람을 확인함",
+      "min_players": 1,
+      "max_players": 6,
+      "default_minutes": 12,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "small",
+      "skills": [
+        "스틱워크",
+        "패스·캐치"
+      ]
+    },
+    {
+      "key": "scoop-and-go",
+      "name": "Scoop and Go",
+      "purpose": "그라운드볼을 낮은 자세로 한 번에 퍼 올리고 바로 빠져나감",
+      "steps": [
+        "공 3개를 5m 간격으로 바닥에 둠",
+        "달려가며 무릎을 굽혀 스틱 끝을 낮추고 스쿱",
+        "스쿱 직후 2~3걸음 가속하며 크래들",
+        "공을 내려놓고 다음 공으로 이동, 양손 번갈아 진행"
+      ],
+      "cautions": "허리가 아닌 무릎을 굽혀 몸 전체를 낮춤",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 6,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 3,
+      "space_required": "small",
+      "skills": [
+        "그라운드볼",
+        "스틱워크"
+      ]
+    },
+    {
+      "key": "gb-battle",
+      "name": "1v1 Ground Ball Battle",
+      "purpose": "경쟁 상황에서 먼저 공을 확보하는 습관을 만듦",
+      "steps": [
+        "2인 1조로 코치(또는 한 명)가 공을 굴려줌",
+        "두 선수가 나란히 출발해 공을 향해 달림",
+        "먼저 스쿱한 선수는 5m 빠져나가 패스로 마무리",
+        "진 선수는 즉시 수비 전환해 압박"
+      ],
+      "cautions": "스틱 체크는 공 주변 스틱에만, 몸싸움은 허용 범위 안에서만",
+      "min_players": 3,
+      "max_players": 20,
+      "default_minutes": 10,
+      "difficulty": "intermediate",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 3,
+      "space_required": "half",
+      "skills": [
+        "그라운드볼",
+        "1:1 수비"
+      ]
+    },
+    {
+      "key": "star-drill",
+      "name": "Star Passing Drill",
+      "purpose": "이동하며 패스하고 패스한 방향으로 따라가는 움직임을 익힘",
+      "steps": [
+        "5개 지점을 별 모양으로 놓고 지점마다 1~2명씩 섬",
+        "공을 대각선 지점으로 패스하고 패스한 곳으로 이동",
+        "공 2개로 늘려 동시에 진행",
+        "방향을 반대로 바꿔 왼손 패스 위주로 진행"
+      ],
+      "cautions": "패스 전 받는 사람과 눈을 맞추고 이름을 부름",
+      "min_players": 5,
+      "max_players": 12,
+      "default_minutes": 10,
+      "difficulty": "intermediate",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 2,
+      "space_required": "half",
+      "skills": [
+        "패스·캐치"
+      ]
+    },
+    {
+      "key": "keep-away",
+      "name": "4v2 Keep Away",
+      "purpose": "압박 속에서 빈 공간을 찾아 공을 지키는 패스 판단력을 기름",
+      "steps": [
+        "15m 정사각형 안에서 공격 4명, 수비 2명",
+        "공격은 패스로 공을 지키고 수비는 가로채기 시도",
+        "패스 5회 연결 시 공격 1점",
+        "가로챈 수비는 공격으로, 실수한 공격은 수비로 교대"
+      ],
+      "cautions": "공 소유자는 3초 이상 멈추지 않음",
+      "min_players": 6,
+      "max_players": 18,
+      "default_minutes": 10,
+      "difficulty": "intermediate",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "half",
+      "skills": [
+        "패스·캐치",
+        "1:1 수비"
+      ]
+    },
+    {
+      "key": "spot-shooting",
+      "name": "5-Spot Shooting",
+      "purpose": "정해진 지점에서 정확한 코너 슈팅 폼을 반복함",
+      "steps": [
+        "골대 앞 반원에 5개 지점을 표시",
+        "지점마다 5개씩 슈팅, 네 코너를 정해 겨냥",
+        "슈팅 후 공을 회수하고 다음 지점으로 이동",
+        "마지막 라운드는 3초 안에 캐치 후 슈팅"
+      ],
+      "cautions": "골리가 없으면 코너 타깃(콘, 타월)을 걸어 겨냥함",
+      "min_players": 1,
+      "max_players": 12,
+      "default_minutes": 12,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 10,
+      "space_required": "half",
+      "skills": [
+        "슈팅"
+      ]
+    },
+    {
+      "key": "dodge-shoot",
+      "name": "Dodge and Shoot on the Run",
+      "purpose": "돌파 동작 뒤 달리면서 슈팅하는 연결 동작을 익힘",
+      "steps": [
+        "톱 지점에서 콘을 수비로 보고 스플릿 돌파",
+        "돌파 후 2걸음 안에 오버핸드 슈팅",
+        "롤 돌파·페이스 돌파로 바꿔 반복",
+        "양손 각각 같은 횟수로 진행"
+      ],
+      "cautions": "슈팅 후 반드시 골대를 향해 따라 들어가 리바운드를 노림",
+      "min_players": 1,
+      "max_players": 12,
+      "default_minutes": 12,
+      "difficulty": "intermediate",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 10,
+      "space_required": "half",
+      "skills": [
+        "슈팅",
+        "1:1 공격"
+      ]
+    },
+    {
+      "key": "fake-shoot",
+      "name": "Fake and One-Hand Finish",
+      "purpose": "골리를 흔드는 페이크와 크리스 근처 마무리를 연습함",
+      "steps": [
+        "크리스 근처 3지점에서 패스를 받음",
+        "하이 페이크 후 로우 마무리, 반대로도 진행",
+        "원핸드·비하인드 마무리로 변형",
+        "골리가 있으면 실전 속도로 진행"
+      ],
+      "cautions": "크리스 안으로 발이 들어가지 않게 주의함",
+      "min_players": 2,
+      "max_players": 10,
+      "default_minutes": 10,
+      "difficulty": "advanced",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 10,
+      "space_required": "half",
+      "skills": [
+        "슈팅",
+        "스틱워크"
+      ]
+    },
+    {
+      "key": "goalie-warmup",
+      "name": "Goalie Save Warm-Up",
+      "purpose": "골리의 스텝과 스틱 위치를 슈터 템포에 맞춤",
+      "steps": [
+        "슈터 1명이 8m 거리에서 정해진 순서로 슈팅(스틱사이드 하이→오프사이드 하이→로우)",
+        "골리는 매 슈팅 전 레디 자세와 스텝을 확인",
+        "속도를 점점 높여 3세트",
+        "마지막은 무작위 코스로 진행"
+      ],
+      "cautions": "초반에는 슈터가 70% 힘으로 던짐. 보호 장비 필수",
+      "min_players": 2,
+      "max_players": 6,
+      "default_minutes": 10,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": true,
+      "goals_required": 1,
+      "balls_required": 10,
+      "space_required": "half",
+      "skills": [
+        "골리",
+        "슈팅"
+      ]
+    },
+    {
+      "key": "defense-footwork",
+      "name": "Defensive Footwork and Drop Step",
+      "purpose": "공격수를 따라가는 수비 스텝과 방향 전환을 익힘",
+      "steps": [
+        "콘 4개로 지그재그 코스를 만듦",
+        "사이드 셔플로 콘 사이를 이동, 엉덩이를 낮게 유지",
+        "콘마다 드롭 스텝으로 방향 전환",
+        "스틱은 앞으로 뻗어 상대 손 위치를 겨냥"
+      ],
+      "cautions": "발을 교차하지 않고 무게중심을 낮게 유지함",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 0,
+      "space_required": "small",
+      "skills": [
+        "1:1 수비",
+        "컨디셔닝"
+      ]
+    },
+    {
+      "key": "one-v-one-box",
+      "name": "1v1 Box Defense",
+      "purpose": "좁은 공간에서 공격수를 바깥으로 몰아내는 수비 각도를 익힘",
+      "steps": [
+        "10m 정사각형 안에서 공격·수비 1:1",
+        "공격은 반대편 라인을 통과하면 득점",
+        "수비는 몸 위치로 바깥쪽 방향을 강요",
+        "30초씩 진행 후 역할 교대"
+      ],
+      "cautions": "스틱 체크는 장갑·스틱 쪽만, 머리·몸통 체크 금지",
+      "min_players": 2,
+      "max_players": 20,
+      "default_minutes": 12,
+      "difficulty": "intermediate",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 2,
+      "space_required": "small",
+      "skills": [
+        "1:1 수비",
+        "1:1 공격"
+      ]
+    },
+    {
+      "key": "one-v-one-goal",
+      "name": "1v1 to Goal",
+      "purpose": "실제 골대를 두고 돌파·수비 판단을 실전처럼 연습함",
+      "steps": [
+        "톱·윙 지점에서 공격 1명, 수비 1명이 시작",
+        "공격은 10초 안에 돌파 후 슈팅",
+        "수비는 슈팅 각도를 줄이고 바깥으로 몰아냄",
+        "득점·실점 기록 후 순서 교대"
+      ],
+      "cautions": "골리가 없으면 슈팅 대신 지정 콘 통과를 득점으로 봄",
+      "min_players": 2,
+      "max_players": 20,
+      "default_minutes": 12,
+      "difficulty": "intermediate",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 3,
+      "space_required": "half",
+      "skills": [
+        "1:1 공격",
+        "1:1 수비",
+        "슈팅"
+      ]
+    },
+    {
+      "key": "two-v-one",
+      "name": "2v1 Fast Break",
+      "purpose": "수적 우위 상황에서 빠른 판단으로 득점하는 법을 익힘",
+      "steps": [
+        "하프 라인에서 공격 2명, 골대 앞에 수비 1명",
+        "공격은 수비를 끌어낸 뒤 빈 동료에게 패스",
+        "5초 안에 슈팅으로 마무리",
+        "수비는 패스 길을 막으며 시간을 끎"
+      ],
+      "cautions": "공을 가진 선수가 끝까지 골대를 향해 달려 수비를 끌어냄",
+      "min_players": 3,
+      "max_players": 15,
+      "default_minutes": 12,
+      "difficulty": "intermediate",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 3,
+      "space_required": "half",
+      "skills": [
+        "트랜지션",
+        "패스·캐치"
+      ]
+    },
+    {
+      "key": "three-two-flow",
+      "name": "3v2 to 2v1 Continuous Transition",
+      "purpose": "공수 전환을 연속으로 반복하며 식시즈의 빠른 템포에 적응함",
+      "steps": [
+        "한쪽 골대에서 3:2 공격 시작",
+        "공이 바뀌거나 득점하면 수비 2명이 반대쪽으로 공격 전환",
+        "반대쪽에서 기다리던 수비 1명과 2:1 진행",
+        "새 3명이 들어와 다시 시작"
+      ],
+      "cautions": "전환 시 외침(콜)으로 역할을 정리함",
+      "min_players": 5,
+      "max_players": 20,
+      "default_minutes": 15,
+      "difficulty": "advanced",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 2,
+      "balls_required": 4,
+      "space_required": "full",
+      "skills": [
+        "트랜지션",
+        "컨디셔닝"
+      ]
+    },
+    {
+      "key": "shot-clock-3v3",
+      "name": "30-Second Shot Clock 3v3",
+      "purpose": "식시즈 30초 샷클락 안에 슈팅까지 마무리하는 공격 흐름을 만듦",
+      "steps": [
+        "하프 코트에서 3:3, 30초 샷클락 적용",
+        "공격은 패스 3회 이상 후 슈팅",
+        "수비는 슬라이드·리커버를 콜로 맞춤",
+        "3회 공격 후 공수 교대"
+      ],
+      "cautions": "타이머 담당을 정하고 남은 시간을 소리로 알림",
+      "min_players": 6,
+      "max_players": 14,
+      "default_minutes": 15,
+      "difficulty": "advanced",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 3,
+      "space_required": "half",
+      "skills": [
+        "팀 공격",
+        "슈팅"
+      ]
+    },
+    {
+      "key": "sixes-scrimmage",
+      "name": "Sixes 6v6 Scrimmage",
+      "purpose": "실제 경기 규칙으로 배운 기술을 종합 적용함",
+      "steps": [
+        "양 팀 필드 5명 + 골리 1명으로 구성",
+        "30초 샷클락, 득점 후 골리 재시작 규칙 적용",
+        "4분 진행 후 1분 휴식, 반복",
+        "휴식 때 잘된 점 하나를 팀별로 공유"
+      ],
+      "cautions": "접촉 규칙은 해당 성별의 식시즈 규정을 따름. 보호 장비 필수",
+      "min_players": 10,
+      "max_players": 14,
+      "default_minutes": 20,
+      "difficulty": "advanced",
+      "contact_level": "full",
+      "requires_goalie": true,
+      "goals_required": 2,
+      "balls_required": 4,
+      "space_required": "full",
+      "skills": [
+        "팀 공격",
+        "트랜지션",
+        "컨디셔닝"
+      ]
+    },
+    {
+      "key": "shuttle-cradle",
+      "name": "Cradle Shuttle Run",
+      "purpose": "지친 상태에서도 공을 지키는 크래들과 심폐 지구력을 기름",
+      "steps": [
+        "5m·10m·15m 지점에 콘을 둠",
+        "크래들하며 5m 왕복 → 10m 왕복 → 15m 왕복",
+        "방향 전환 시 손을 바꿔 크래들",
+        "30초 휴식 후 3세트"
+      ],
+      "cautions": "속도보다 공을 떨어뜨리지 않는 것이 우선",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "small",
+      "skills": [
+        "컨디셔닝",
+        "스틱워크"
+      ]
+    },
+    {
+      "key": "static-stretch",
+      "name": "Static Stretching",
+      "purpose": "훈련 후 근육 긴장을 풀고 회복을 도움",
+      "steps": [
+        "햄스트링·대퇴사두 각 30초씩 양쪽",
+        "고관절·종아리 각 30초씩 양쪽",
+        "어깨·전완(스틱 쥔 팔) 각 30초",
+        "깊은 호흡 5회로 마무리"
+      ],
+      "cautions": "통증이 아닌 당김 정도에서 멈춤",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 6,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 0,
+      "space_required": "small",
+      "skills": [
+        "쿨다운"
+      ]
+    },
+    {
+      "key": "cooldown-catch",
+      "name": "Cool-Down Long Passing",
+      "purpose": "가벼운 롱패스로 호흡을 정리하며 훈련을 마무리함",
+      "steps": [
+        "2인 1조로 15~20m 간격",
+        "천천히 걸으며 롱패스 주고받기",
+        "패스마다 크게 숨을 들이쉬고 내쉼",
+        "오늘 잘된 점을 서로 한 가지씩 말함"
+      ],
+      "cautions": "강하게 던지지 않고 정확도에만 집중함",
+      "min_players": 2,
+      "max_players": 30,
+      "default_minutes": 5,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "half",
+      "skills": [
+        "쿨다운",
+        "패스·캐치"
+      ]
+    },
+    {
+      "key": "solo-cooldown-cradle",
+      "name": "Walking Cradle Cool-Down",
+      "purpose": "혼자 훈련한 뒤 심박을 천천히 낮추며 스틱 감각을 정리함",
+      "steps": [
+        "코트 가장자리를 천천히 걸으며 크래들",
+        "한 바퀴마다 손을 바꿈",
+        "마지막 1분은 제자리에서 호흡 정리"
+      ],
+      "cautions": "심박이 충분히 내려올 때까지 앉지 않음",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 4,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "small",
+      "skills": [
+        "쿨다운",
+        "스틱워크"
+      ]
+    },
+    {
+      "key": "partner-roll-scoop",
+      "name": "Partner Roll Scoop",
+      "purpose": "여러 방향으로 굴러오는 공을 낮은 자세로 한 번에 퍼 올리는 감각을 익힘",
+      "steps": [
+        "2인 1조, 5m 간격으로 마주 섬",
+        "파트너가 공을 정면·옆·멀어지는 방향으로 번갈아 굴려 줌",
+        "스쿱 직후 두 걸음 빠져나가며 크래들",
+        "돌아서서 파트너에게 패스로 공을 돌려주고 역할 교대"
+      ],
+      "cautions": "공을 끝까지 보고, 스틱 끝을 바닥과 거의 평행하게 낮춤",
+      "min_players": 2,
+      "max_players": 30,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "small",
+      "skills": [
+        "그라운드볼",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "scoop-outlet",
+      "name": "Scoop and Outlet",
+      "purpose": "공을 주운 직후 고개를 들어 빈 동료에게 연결하는 습관을 만듦",
+      "steps": [
+        "공을 바닥에 두고 스쿱 담당과 아웃렛 담당 2인이 섬",
+        "스쿱 담당이 달려가 공을 줍는 순간 아웃렛 담당이 사이드로 뜀",
+        "스쿱 후 두 걸음 안에 고개를 들어 리드 패스",
+        "역할을 바꿔 반복, 양손 번갈아 진행"
+      ],
+      "cautions": "줍자마자 시선이 공에 머물지 않게 함. 패스 전 이름을 불러 소통",
+      "min_players": 2,
+      "max_players": 30,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 3,
+      "space_required": "half",
+      "skills": [
+        "그라운드볼",
+        "트랜지션",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "gb-two-v-one",
+      "name": "2v1 Ground Ball Box-Out",
+      "purpose": "동료가 상대를 몸으로 막아 주고 다른 동료가 공을 확보하는 협력을 익힘",
+      "steps": [
+        "공 1개를 두고 같은 팀 2명, 상대 1명이 5m 뒤에서 출발",
+        "같은 팀 한 명은 상대 앞에 자리를 잡아 진로를 막음",
+        "다른 한 명이 공을 줍고 바로 빠져나감",
+        "확보 후 동료에게 패스로 마무리, 세 명이 역할 순환"
+      ],
+      "cautions": "몸으로 진로를 막되 밀거나 잡지 않음. 스틱으로 상대를 걸지 않음",
+      "min_players": 3,
+      "max_players": 18,
+      "default_minutes": 10,
+      "difficulty": "intermediate",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 2,
+      "space_required": "half",
+      "skills": [
+        "그라운드볼",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "gb-three-man",
+      "name": "3-Man Ground Ball Scramble",
+      "purpose": "혼전 속에서 공을 따낸 뒤 압박을 피해 빠져나가는 능력을 기름",
+      "steps": [
+        "3명이 공을 중심으로 3m 거리에서 대기",
+        "신호에 맞춰 동시에 출발해 공 경합",
+        "공을 딴 선수는 10m 밖 아웃렛 콘까지 탈출",
+        "나머지 두 명은 즉시 압박(라이드)하며 탈출을 막음"
+      ],
+      "cautions": "스틱 체크는 공 주변 스틱에만. 머리·몸통 체크 금지, 보호 장비 착용",
+      "min_players": 6,
+      "max_players": 18,
+      "default_minutes": 12,
+      "difficulty": "advanced",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 3,
+      "space_required": "half",
+      "skills": [
+        "그라운드볼",
+        "트랜지션"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "goalie-arc-steps",
+      "name": "Goalie Arc Steps",
+      "purpose": "골대 앞 반원(아크)을 따라 정확한 위치로 이동하는 발놀림을 다짐",
+      "steps": [
+        "골대 양 기둥과 정면에 표시를 해 아크를 그림",
+        "레디 자세로 기둥→정면→반대 기둥 순으로 짧은 스텝 이동",
+        "지점마다 멈춰 스틱 머리가 위를 향하는지 확인",
+        "속도를 높여 3세트, 마지막은 호출한 지점으로 이동"
+      ],
+      "cautions": "발을 교차하지 말고 무게중심을 앞꿈치에 둠",
+      "min_players": 1,
+      "max_players": 6,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": true,
+      "goals_required": 1,
+      "balls_required": 0,
+      "space_required": "half",
+      "skills": [
+        "골리",
+        "컨디셔닝"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "goalie-wall-reaction",
+      "name": "Goalie Wall Ball Reaction",
+      "purpose": "가까운 거리의 빠른 공에 손과 스틱이 먼저 반응하도록 만듦",
+      "steps": [
+        "벽에서 3~4m 떨어져 골리 스틱으로 벽에 공을 던짐",
+        "높게·낮게·좌우로 튀어 오는 공을 몸 앞에서 잡음",
+        "익숙해지면 거리를 2m로 줄여 반응 속도를 높임",
+        "마지막 1분은 한 손 캐치로 마무리"
+      ],
+      "cautions": "골리 보호 장비(헬멧·목·가슴 보호대) 착용",
+      "min_players": 1,
+      "max_players": 4,
+      "default_minutes": 10,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": true,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "small",
+      "skills": [
+        "골리",
+        "스틱워크"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "goalie-outlet",
+      "name": "Goalie Save to Outlet",
+      "purpose": "세이브 후 빠르게 동료에게 연결하는 식시즈식 빠른 재시작을 익힘",
+      "steps": [
+        "슈터가 70% 힘으로 슈팅, 골리가 세이브",
+        "세이브 즉시 사이드라인을 따라 뛰는 동료에게 리드 패스",
+        "동료는 하프라인까지 크래들로 운반",
+        "슈터와 아웃렛 담당을 바꿔 반복"
+      ],
+      "cautions": "패스 전 고개를 들어 상대 위치를 확인. 보호 장비 필수",
+      "min_players": 2,
+      "max_players": 8,
+      "default_minutes": 10,
+      "difficulty": "intermediate",
+      "contact_level": "none",
+      "requires_goalie": true,
+      "goals_required": 1,
+      "balls_required": 6,
+      "space_required": "half",
+      "skills": [
+        "골리",
+        "트랜지션",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "goalie-crease-quick",
+      "name": "Close-Range Reaction Saves",
+      "purpose": "크리스 근처의 빠른 슈팅과 페이크에 대응하는 반응을 기름",
+      "steps": [
+        "슈터 2명이 크리스 양옆 5m에서 번갈아 퀵스틱 슈팅",
+        "가끔 페이크 후 반대쪽으로 슈팅",
+        "골리는 스틱을 먼저 공 쪽으로 내밀고 몸으로 뒤를 받침",
+        "10회 1세트, 세트 사이 30초 휴식"
+      ],
+      "cautions": "슈터는 머리 높이 슈팅 금지. 보호 장비 필수",
+      "min_players": 2,
+      "max_players": 6,
+      "default_minutes": 10,
+      "difficulty": "advanced",
+      "contact_level": "none",
+      "requires_goalie": true,
+      "goals_required": 1,
+      "balls_required": 10,
+      "space_required": "half",
+      "skills": [
+        "골리",
+        "슈팅"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "give-and-go",
+      "name": "Give and Go",
+      "purpose": "패스를 주고 바로 골대로 뛰어드는 기본 공격 연결을 익힘",
+      "steps": [
+        "톱 지점과 윙 지점에 1명씩 섬",
+        "톱이 윙에게 패스 후 바로 골대 쪽으로 컷",
+        "윙이 컷하는 동료에게 리턴 패스",
+        "받은 선수가 크리스 앞에서 슈팅으로 마무리, 위치 교대"
+      ],
+      "cautions": "컷하는 선수는 스틱을 타깃으로 들고 이름을 부름",
+      "min_players": 2,
+      "max_players": 12,
+      "default_minutes": 10,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 4,
+      "space_required": "half",
+      "skills": [
+        "팀 공격",
+        "패스·캐치",
+        "슈팅"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "three-v-two-half",
+      "name": "3v2 Half-Field Ball Movement",
+      "purpose": "수적 우위에서 빈 동료를 찾아 빠르게 슈팅까지 연결하는 판단력을 기름",
+      "steps": [
+        "하프 코트에서 공격 3명, 수비 2명",
+        "공격은 패스 4회 이내에 슈팅까지 마무리",
+        "수비는 공 가진 선수를 압박하고 다른 한 명이 패스 길을 막음",
+        "3회 공격 후 공수 교대"
+      ],
+      "cautions": "공을 오래 들고 있지 말고 받기 전에 다음 패스를 생각함",
+      "min_players": 5,
+      "max_players": 15,
+      "default_minutes": 12,
+      "difficulty": "intermediate",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 3,
+      "space_required": "half",
+      "skills": [
+        "팀 공격",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "pick-and-roll",
+      "name": "Pick and Roll Basics",
+      "purpose": "동료가 길을 막아 주는 픽을 이용해 수비를 떼어 내는 공격을 익힘",
+      "steps": [
+        "2:2로 공 가진 선수와 픽 담당이 짝을 이룸",
+        "픽 담당이 공 가진 선수의 수비 옆에 멈춰 섬",
+        "공 가진 선수는 픽을 스치듯 지나 골대로 돌파",
+        "수비가 바뀌면 픽 담당이 골대 쪽으로 돌아 들어가 패스를 받음"
+      ],
+      "cautions": "픽은 반드시 멈춘 상태로. 움직이며 막으면 반칙",
+      "min_players": 4,
+      "max_players": 12,
+      "default_minutes": 12,
+      "difficulty": "intermediate",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 3,
+      "space_required": "half",
+      "skills": [
+        "팀 공격",
+        "1:1 공격"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "four-v-three",
+      "name": "4v3 Man-Up Offense",
+      "purpose": "식시즈 하프 코트에서 한 명 우위를 득점으로 바꾸는 공격 흐름을 만듦",
+      "steps": [
+        "하프 코트에서 공격 4명, 수비 3명(골리가 있으면 추가)",
+        "30초 샷클락 안에 슈팅까지",
+        "수비는 슬라이드 콜로 빈 선수를 줄임",
+        "득점·실점 기록 후 공수 교대"
+      ],
+      "cautions": "타이머 담당을 정하고 남은 시간을 소리로 알림",
+      "min_players": 7,
+      "max_players": 14,
+      "default_minutes": 15,
+      "difficulty": "advanced",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 3,
+      "space_required": "half",
+      "skills": [
+        "팀 공격",
+        "슈팅"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "outlet-run-catch",
+      "name": "Outlet Run and Catch",
+      "purpose": "달리는 동료 앞 공간으로 리드 패스를 넣고 받는 기본기를 익힘",
+      "steps": [
+        "2인 1조, 패서는 제자리, 리시버는 사이드라인을 따라 출발",
+        "리시버가 3~4걸음 뛰었을 때 앞 공간으로 패스",
+        "리시버는 속도를 줄이지 않고 캐치 후 크래들",
+        "돌아와서 역할 교대, 양쪽 사이드 번갈아"
+      ],
+      "cautions": "패스는 사람이 아니라 사람이 도착할 곳을 겨냥함",
+      "min_players": 2,
+      "max_players": 30,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 2,
+      "space_required": "half",
+      "skills": [
+        "트랜지션",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "one-v-zero-clear",
+      "name": "1v0 Full-Field Clear and Shoot",
+      "purpose": "공을 들고 코트를 빠르게 가로질러 슈팅까지 마무리하는 전환 속도를 기름",
+      "steps": [
+        "자기 진영 골대 옆에서 공을 들고 출발",
+        "크래들하며 전속력으로 반대편 골대까지 운반",
+        "8m 지점에서 속도를 유지한 채 슈팅",
+        "걸어서 돌아오며 회복, 양손 번갈아 반복"
+      ],
+      "cautions": "속도를 내도 스틱을 몸 가까이 붙여 공을 보호함",
+      "min_players": 1,
+      "max_players": 12,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 5,
+      "space_required": "full",
+      "skills": [
+        "트랜지션",
+        "슈팅",
+        "컨디셔닝"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "two-v-one-clear",
+      "name": "2v1 Clear",
+      "purpose": "압박하는 상대를 피해 공을 안전하게 하프라인 너머로 옮기는 법을 익힘",
+      "steps": [
+        "자기 진영에서 공격 2명, 압박(라이드) 1명",
+        "공격은 패스와 크래들로 하프라인을 넘기면 성공",
+        "라이드 담당은 패스 길을 막고 공 가진 선수를 몰아붙임",
+        "3회마다 역할 교대"
+      ],
+      "cautions": "공 가진 선수는 사이드라인 쪽으로 몰리지 않게 가운데 공간을 활용",
+      "min_players": 3,
+      "max_players": 15,
+      "default_minutes": 12,
+      "difficulty": "intermediate",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 3,
+      "space_required": "full",
+      "skills": [
+        "트랜지션",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "goal-restart-transition",
+      "name": "Quick Restart After Goal",
+      "purpose": "식시즈 규칙대로 득점 후 골리가 바로 재시작할 때 공수를 빠르게 전환함",
+      "steps": [
+        "양 팀 3:3, 양쪽 골대 사용",
+        "득점하면 실점한 팀 골리가 즉시 공을 넣어 재시작",
+        "득점한 팀은 곧바로 수비로 돌아가 자리를 잡음",
+        "2분 진행 후 1분 휴식, 반복"
+      ],
+      "cautions": "재시작 때 모두 소리를 내 역할을 확인. 보호 장비 필수",
+      "min_players": 6,
+      "max_players": 14,
+      "default_minutes": 12,
+      "difficulty": "intermediate",
+      "contact_level": "limited",
+      "requires_goalie": true,
+      "goals_required": 2,
+      "balls_required": 4,
+      "space_required": "full",
+      "skills": [
+        "트랜지션",
+        "팀 공격"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "mirror-drill",
+      "name": "Mirror Drill",
+      "purpose": "공격수의 움직임을 따라가며 몸 위치를 유지하는 수비 기본 스텝을 익힘",
+      "steps": [
+        "2인 1조로 5m 폭의 콘 사이에 마주 섬",
+        "공격 역할이 좌우로 움직이면 수비가 그대로 따라감",
+        "10초 진행, 10초 휴식으로 6회",
+        "역할 교대 후 반복"
+      ],
+      "cautions": "스틱 접촉 없이 발놀림에만 집중. 엉덩이를 낮게 유지",
+      "min_players": 2,
+      "max_players": 30,
+      "default_minutes": 6,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 0,
+      "space_required": "small",
+      "skills": [
+        "1:1 수비",
+        "컨디셔닝"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "closeout",
+      "name": "Closeout",
+      "purpose": "공 가진 선수에게 빠르게 다가가 안정된 자세로 멈추는 법을 익힘",
+      "steps": [
+        "수비는 10m 떨어진 곳에서 출발, 공격은 제자리에서 공을 들고 섬",
+        "수비가 빠르게 달려가다 3m 앞부터 잔걸음으로 감속",
+        "스틱을 상대 손 쪽 높이로 들고 멈춤",
+        "공격이 한 방향으로 움직이면 두 걸음 따라간 뒤 교대"
+      ],
+      "cautions": "달려든 속도 그대로 부딪히지 않게 반드시 감속. 체크는 하지 않음",
+      "min_players": 2,
+      "max_players": 20,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 2,
+      "space_required": "small",
+      "skills": [
+        "1:1 수비"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "passing-lane-defense",
+      "name": "Passing Lane Defense",
+      "purpose": "공과 상대 사이에 스틱을 두어 패스 길을 읽고 끊는 감각을 기름",
+      "steps": [
+        "공격 2명이 10m 간격으로 패스, 수비 1명이 가운데",
+        "수비는 공이 오가는 방향으로 스틱을 옮기며 가로채기 시도",
+        "가로채면 역할 교대",
+        "익숙해지면 공격이 페이크 패스를 섞음"
+      ],
+      "cautions": "몸 접촉 없이 스틱 위치와 시선으로만 수비",
+      "min_players": 3,
+      "max_players": 20,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "half",
+      "skills": [
+        "1:1 수비",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "cone-split-dodge",
+      "name": "Cone Split Dodge",
+      "purpose": "혼자서 돌파 동작과 손 바꾸기를 반복해 1:1 공격 기본기를 다짐",
+      "steps": [
+        "콘 3개를 5m 간격으로 세움",
+        "콘 앞에서 한쪽으로 속인 뒤 반대 손으로 바꾸며 돌파",
+        "돌파 직후 2~3걸음 가속",
+        "콘마다 반복하고 돌아올 때는 반대 방향으로"
+      ],
+      "cautions": "손을 바꿀 때 스틱을 몸 앞으로 가져와 공을 보호함",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "small",
+      "skills": [
+        "1:1 공격",
+        "스틱워크"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "moving-wall-ball",
+      "name": "Moving Wall Ball",
+      "purpose": "움직이면서 패스·캐치하는 실전 감각을 혼자 연습함",
+      "steps": [
+        "벽과 평행하게 옆으로 걸으며 벽에 패스, 튀어나온 공을 잡음",
+        "벽 끝에 닿으면 반대 손으로 돌아옴",
+        "익숙해지면 가볍게 뛰면서 진행",
+        "마지막 2분은 캐치 후 한 번 크래들하고 바로 패스"
+      ],
+      "cautions": "벽 사용이 허용된 곳에서만, 주변 사람을 확인",
+      "min_players": 1,
+      "max_players": 4,
+      "default_minutes": 10,
+      "difficulty": "intermediate",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "small",
+      "skills": [
+        "스틱워크",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "roll-face-dodge",
+      "name": "Roll and Face Dodge Combo",
+      "purpose": "두 가지 돌파 동작을 이어서 쓰는 응용력을 기름",
+      "steps": [
+        "콘을 수비로 보고 롤 돌파(몸을 돌려 반대 방향으로 빠짐)",
+        "이어서 다음 콘에서 페이스 돌파(스틱을 얼굴 앞으로 감춤)",
+        "두 동작을 연결해 왕복",
+        "양손 각각 같은 횟수로 진행"
+      ],
+      "cautions": "롤 돌파 때 스틱을 몸 바깥으로 내밀지 않음",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 8,
+      "difficulty": "intermediate",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "small",
+      "skills": [
+        "1:1 공격",
+        "스틱워크"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "interval-cradle-sprint",
+      "name": "Interval Cradle Sprints",
+      "purpose": "식시즈의 빠른 템포에 맞는 반복 질주 체력을 공을 지키며 기름",
+      "steps": [
+        "20m 거리를 크래들하며 20초 전력 질주",
+        "40초 걷기로 회복",
+        "6회 반복, 매 회 손을 바꿈",
+        "마지막 회는 방향 전환 2회 포함"
+      ],
+      "cautions": "숨이 차도 공을 떨어뜨리지 않는 것이 우선. 무리하면 휴식을 늘림",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 8,
+      "difficulty": "intermediate",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "half",
+      "skills": [
+        "컨디셔닝",
+        "스틱워크"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "quick-stick-finish",
+      "name": "Quick Stick Finishing",
+      "purpose": "패스를 받는 즉시 크리스 앞에서 마무리하는 고급 득점 기술을 익힘",
+      "steps": [
+        "피더가 골대 옆·뒤에서 크리스 앞 슈터에게 패스",
+        "슈터는 크래들 없이 받는 동작 그대로 슈팅",
+        "높이·방향을 바꿔 가며 10회",
+        "피더와 슈터 교대"
+      ],
+      "cautions": "크리스 안으로 들어가지 않게 발 위치 확인",
+      "min_players": 2,
+      "max_players": 10,
+      "default_minutes": 10,
+      "difficulty": "advanced",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 10,
+      "space_required": "half",
+      "skills": [
+        "슈팅",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "slide-recover",
+      "name": "Slide and Recover 3v3",
+      "purpose": "한 명이 뚫렸을 때 동료가 도와주고 다시 제자리로 돌아가는 팀 수비를 익힘",
+      "steps": [
+        "하프 코트에서 3:3",
+        "공격이 돌파하면 가까운 수비가 '슬라이드' 콜과 함께 도움",
+        "나머지 수비는 빈 선수를 맡도록 회전(리커버)",
+        "30초 공격 후 공수 교대"
+      ],
+      "cautions": "모든 수비 움직임은 콜과 함께. 체크는 규정 범위 안에서만",
+      "min_players": 6,
+      "max_players": 14,
+      "default_minutes": 15,
+      "difficulty": "advanced",
+      "contact_level": "limited",
+      "requires_goalie": false,
+      "goals_required": 1,
+      "balls_required": 3,
+      "space_required": "half",
+      "skills": [
+        "1:1 수비",
+        "팀 공격"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "jog-line-passing",
+      "name": "Jogging Line Passing",
+      "purpose": "팀 전체가 이동하며 패스해 몸과 스틱을 함께 깨움",
+      "steps": [
+        "2열로 서서 10m 간격, 짝끼리 공 1개",
+        "천천히 뛰면서 짝과 패스를 주고받으며 코트 끝까지 이동",
+        "돌아올 때는 반대 손으로",
+        "마지막 왕복은 속도를 조금 높임"
+      ],
+      "cautions": "처음에는 짧은 거리부터, 공을 놓치면 멈춰서 다시 시작",
+      "min_players": 4,
+      "max_players": 30,
+      "default_minutes": 8,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 2,
+      "space_required": "half",
+      "skills": [
+        "워밍업",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "team-review-cooldown",
+      "name": "Team Review Cool-Down",
+      "purpose": "천천히 걸으며 호흡을 정리하고 오늘 훈련을 함께 돌아봄",
+      "steps": [
+        "원을 만들어 천천히 걸으며 호흡을 고름",
+        "한 명씩 오늘 잘된 점 한 가지를 말함",
+        "다음 훈련에서 할 목표 한 가지를 정함",
+        "가벼운 스트레칭으로 마무리"
+      ],
+      "cautions": "지적보다 잘된 점 위주로 이야기함",
+      "min_players": 2,
+      "max_players": 30,
+      "default_minutes": 5,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 0,
+      "space_required": "small",
+      "skills": [
+        "쿨다운"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "solo-defense-stick",
+      "name": "Solo Defensive Stick Positioning",
+      "purpose": "상대 손과 패스 길을 겨냥하는 수비 스틱 위치를 혼자서 몸에 익힘",
+      "steps": [
+        "벽이나 기둥에 어깨 높이·허리 높이 표시 2곳을 정함",
+        "수비 자세로 서서 스틱 머리를 표시에 번갈아 정확히 겨눔",
+        "사이드 스텝으로 이동하며 스틱 위치를 유지",
+        "마지막 1분은 짧고 빠른 포크 동작(찌르기)을 표시에 닿기 직전까지만 반복"
+      ],
+      "cautions": "실제 사람이나 물체를 세게 치지 않음. 팔이 아니라 발로 위치를 맞춤",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 6,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 0,
+      "space_required": "small",
+      "skills": [
+        "1:1 수비",
+        "스틱워크"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "one-hand-catch",
+      "name": "One-Hand and Cross-Hand Catching",
+      "purpose": "몸에서 먼 공과 반대쪽으로 오는 공을 잡는 스틱 감각을 넓힘",
+      "steps": [
+        "공을 머리 위로 가볍게 던져 한 손으로 스틱만 써서 받음",
+        "몸 반대쪽으로 던진 공을 손을 바꾸지 않고 크로스핸드로 받음",
+        "받은 뒤 바로 손을 바꿔 크래들",
+        "양손 각각 같은 횟수로 진행"
+      ],
+      "cautions": "높이 던지지 말고 성공률이 오를 때 조금씩 높임",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 6,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 1,
+      "space_required": "small",
+      "skills": [
+        "스틱워크",
+        "패스·캐치"
+      ],
+      "reviewed": true,
+      "ref": null
+    },
+    {
+      "key": "solo-gb-change",
+      "name": "Ground Ball Scoop and Change Direction",
+      "purpose": "혼자서 공을 주운 직후 방향을 바꿔 빠져나가는 동작을 반복함",
+      "steps": [
+        "공 3개를 삼각형으로 4m 간격에 둠",
+        "공을 스쿱하자마자 90도 방향을 틀어 두 걸음 가속",
+        "공을 다음 지점에 내려놓고 다음 공으로 이동",
+        "한 바퀴마다 방향을 반대로, 양손 번갈아"
+      ],
+      "cautions": "방향을 틀 때 스틱을 몸 가까이 붙여 공을 보호함",
+      "min_players": 1,
+      "max_players": 30,
+      "default_minutes": 6,
+      "difficulty": "beginner",
+      "contact_level": "none",
+      "requires_goalie": false,
+      "goals_required": 0,
+      "balls_required": 3,
+      "space_required": "small",
+      "skills": [
+        "그라운드볼",
+        "컨디셔닝"
+      ],
+      "reviewed": true,
+      "ref": null
+    }
+  ]
+}

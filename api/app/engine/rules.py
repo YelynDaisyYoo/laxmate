@@ -1,0 +1,106 @@
+"""Rule-based drill filtering and condition validation (ported from v1 rules.ts)."""
+
+from typing import Literal
+
+from app.engine.types import (
+    Conditions,
+    ContactLevel,
+    Difficulty,
+    EngineDrill,
+    GenderMode,
+    SpaceSize,
+)
+
+WARMUP_SKILL = "워밍업"
+COOLDOWN_SKILL = "쿨다운"
+MIN_DRILL_MINUTES = 2
+MAX_TARGET_SKILLS = 3
+
+# Share of total time per phase; main gets the rest.
+PHASE_RATIO = {"warmup": 0.15, "cooldown": 0.10}
+
+DIFFICULTY_RANK: dict[Difficulty, int] = {"beginner": 0, "intermediate": 1, "advanced": 2}
+SPACE_RANK: dict[SpaceSize, int] = {"small": 0, "half": 1, "full": 2}
+CONTACT_RANK: dict[ContactLevel, int] = {"none": 0, "limited": 1, "full": 2}
+
+# Highest contact level allowed per session gender. Mixed sessions use no-contact drills only.
+# If the Sixes rules say otherwise, change this table only.
+MAX_CONTACT: dict[GenderMode, ContactLevel] = {"men": "full", "women": "limited", "mixed": "none"}
+
+ExclusionReason = Literal[
+    "not_reviewed",
+    "format",
+    "gender",
+    "players",
+    "goalie",
+    "goals",
+    "balls",
+    "space",
+    "difficulty",
+    "contact",
+]
+
+
+def difficulty_rank(d: Difficulty) -> int:
+    return DIFFICULTY_RANK[d]
+
+
+def check_drill(drill: EngineDrill, c: Conditions) -> ExclusionReason | None:
+    """First rule the drill breaks, or None if it fits the conditions."""
+    if not drill.is_reviewed:
+        return "not_reviewed"
+    if drill.format != c.format:
+        return "format"
+    if drill.gender_scope != "common" and (
+        c.gender_mode == "mixed" or drill.gender_scope != c.gender_mode
+    ):
+        return "gender"
+    if not (drill.min_players <= c.player_count <= drill.max_players):
+        return "players"
+    if drill.requires_goalie and not c.has_goalie:
+        return "goalie"
+    if drill.goals_required > c.goals_available:
+        return "goals"
+    if drill.balls_required > c.balls_available:
+        return "balls"
+    if SPACE_RANK[drill.space_required] > SPACE_RANK[c.space]:
+        return "space"
+    if DIFFICULTY_RANK[drill.difficulty] > DIFFICULTY_RANK[c.experience]:
+        return "difficulty"
+    if CONTACT_RANK[drill.contact_level] > CONTACT_RANK[MAX_CONTACT[c.gender_mode]]:
+        return "contact"
+    return None
+
+
+def filter_drills(drills: list[EngineDrill], c: Conditions) -> list[EngineDrill]:
+    return [d for d in drills if check_drill(d, c) is None]
+
+
+def is_warmup(d: EngineDrill) -> bool:
+    return WARMUP_SKILL in d.skills
+
+
+def is_cooldown(d: EngineDrill) -> bool:
+    return COOLDOWN_SKILL in d.skills
+
+
+def validate_conditions(c: Conditions) -> list[str]:
+    """Range checks on the form input. Returns user-facing error messages."""
+    errors: list[str] = []
+    if not 1 <= c.player_count <= 30:
+        errors.append("인원은 1~30명 사이로 입력해 주세요.")
+    if c.session_type == "individual" and c.player_count != 1:
+        errors.append("개인 훈련은 인원이 1명으로 고정돼요.")
+    if not 15 <= c.total_minutes <= 180:
+        errors.append("총 시간은 15~180분 사이로 입력해 주세요.")
+    if not 0 <= c.goals_available <= 10:
+        errors.append("골대 수를 확인해 주세요.")
+    if not 0 <= c.balls_available <= 200:
+        errors.append("공 개수를 확인해 주세요.")
+    if len(c.target_skills) > MAX_TARGET_SKILLS or len(set(c.target_skills)) != len(
+        c.target_skills
+    ):
+        errors.append(f"집중할 기술은 {MAX_TARGET_SKILLS}개까지 선택할 수 있어요.")
+    if c.session_type == "individual" and c.gender_mode == "mixed":
+        errors.append("개인 훈련은 혼성으로 선택할 수 없어요.")
+    return errors
