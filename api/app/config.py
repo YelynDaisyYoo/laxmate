@@ -1,0 +1,36 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime settings, read from environment variables (or api/.env locally)."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    env: str = "local"  # local | dev | prod
+
+    # Supabase project URL, e.g. https://abcd1234.supabase.co
+    supabase_url: str = ""
+    # Only needed if the Supabase project still signs tokens with the legacy HS256 secret.
+    # Projects using asymmetric JWT signing keys are verified through the public JWKS instead.
+    supabase_jwt_secret: str = ""
+
+    # Postgres connection string from Supabase (Connect > Transaction pooler, port 6543).
+    database_url: str = ""
+
+    # Comma-separated list of allowed frontend origins.
+    cors_origins: str = "http://localhost:3000"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def jwks_url(self) -> str:
+        return f"{self.supabase_url.rstrip('/')}/auth/v1/.well-known/jwks.json"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
