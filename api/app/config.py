@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     # Postgres connection string from Supabase (Connect > Transaction pooler, port 6543).
     database_url: str = ""
 
+    # Claude API. Empty key = rule-only mode (sessions and feedback still work).
+    anthropic_api_key: str = ""
+    llm_model: str = "claude-haiku-5-5"
+
     # Comma-separated list of allowed frontend origins.
     cors_origins: str = "http://localhost:3000"
 
