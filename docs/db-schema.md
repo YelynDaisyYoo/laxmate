@@ -1,0 +1,96 @@
+# LaxMate DB 구조 (v2)
+
+Supabase Postgres. 마이그레이션은 `supabase/migrations/`에 순서대로 있다.
+
+| 파일 | 내용 |
+|---|---|
+| `0001_schema.sql` | v1 기본 스키마: 프로필, 팀(이름만), 드릴, 훈련, 기록, AI 피드백, 일정, 공유, 사용량 |
+| `0002_rls.sql` | v1 RLS: 본인 데이터만, 드릴은 읽기 전용 |
+| `0003_session_target_skills.sql` | 훈련 목표 기술 최대 3개 |
+| `0004_v2_teams_places_videos.sql` | v2: 팀 프로필·팀원·초대, 장소, 저장 드릴, 확정 드릴, 미팅 요약, 훈련 영상, 팀 로고 저장소 |
+
+## 관계도
+
+```mermaid
+erDiagram
+  profiles ||--o{ team_members : "소속"
+  teams ||--o{ team_members : "팀원"
+  teams ||--o{ team_invites : "초대 코드"
+  teams ||--o{ places : "팀 장소"
+  profiles ||--o{ places : "개인 장소"
+  teams |o--o| places : "기본 훈련 장소"
+  teams ||--o{ schedules : "팀 일정"
+  places |o--o{ schedules : "장소"
+  teams |o--o{ training_sessions : "팀 훈련"
+  training_sessions ||--o{ session_drills : "드릴 (확정 여부)"
+  profiles ||--o{ saved_drills : "저장"
+  drills ||--o{ saved_drills : ""
+  teams ||--o{ team_meeting_notes : "미팅 요약"
+  schedules |o--o{ team_meeting_notes : ""
+  profiles ||--o{ training_videos : "올린 사람"
+  teams |o--o{ training_videos : "팀 영상"
+  schedules |o--o{ training_videos : "훈련 날"
+  workout_logs |o--o{ training_videos : "개인 기록"
+```
+
+## v2에서 추가한 것
+
+### 팀
+- **teams**에 추가: `league`(여자·남자), `affiliation`(학교·클럽), `description`(80자), `region`, `logo_path`, `home_place_id`, `requires_approval`, `updated_at`.
+  - v1에서 만든 팀은 리그·소속이 비어 있어도 둔다. 새로 만들거나 고칠 때부터 필수(`not valid` 제약).
+- **team_members**: 한 사람이 여러 팀에 속하고, 팀마다 등번호가 다르다.
+  - 역할 `admin`(운영진)·`member`, 상태 `pending`(승인 대기)·`active`.
+  - 같은 팀의 활동 팀원끼리 등번호가 겹치지 않음(부분 유니크 인덱스).
+  - 마지막 운영진은 다른 팀원을 운영진으로 정해야 나가거나 강등될 수 있음(트리거).
+  - 본인은 등번호만 바꿀 수 있고, 역할·상태·직함은 운영진만.
+  - v1의 `profiles.team_id`는 팀원 행으로 옮기고 호환용으로 남김.
+- **team_invites**: `LAX-` + 4자리(헷갈리는 I·O·0·1 제외), 링크 토큰 22자, 7일·30회, 회수 시각.
+- **invite_attempts**: 코드 입력 실패를 기록해 10분에 5회까지만 허용.
+
+### 함수 (security definer, 로그인 사용자만 실행)
+| 함수 | 하는 일 |
+|---|---|
+| `create_team(...)` | 팀 + 만든 사람의 운영진 자격 + 첫 초대 코드를 한 번에 |
+| `join_team(code_or_token, jersey)` | 코드·링크로 참여. 승인 필요 팀이면 대기. 틀린 코드면 null |
+| `issue_team_invite(team)` | 새 코드 발급, 이전 코드 회수 (운영진) |
+| `delete_team(team, confirm_name)` | 팀 이름을 정확히 입력해야 삭제 (운영진) |
+| `is_team_member`, `is_team_admin`, `shares_team` | RLS 정책에서 쓰는 권한 확인 |
+
+### 장소
+- **places**: 카카오 로컬 API 검색 결과에서 고른 값만 저장(이름, 도로명 주소, 카카오 장소 ID, 좌표).
+  - 좌표는 국내 범위만 허용. 팀 장소는 운영진이 관리하고 팀원이 봄.
+- **schedules**에 `place_id` 추가. 팀 일정은 팀원이 보고 운영진이 관리.
+
+### 훈련·드릴
+- **session_drills.is_locked**: 확정(자물쇠)한 드릴. 다시 만들어도 유지.
+- **training_sessions.team_id**: 팀 훈련. 저장한 팀 훈련은 팀원이 볼 수 있음.
+- **saved_drills**: 드릴 저장(책갈피).
+
+### 팀 미팅 요약 (F-20)
+- **team_meeting_notes**: 요약, 정한 것(`decisions` 배열: 내용 + 담당자), 동의 인원. 원본 음성은 저장하지 않음.
+
+### 훈련 영상 (선택 기능)
+- **training_videos**: 유튜브 영상 또는 재생목록 하나.
+  - 영상 파일은 받지 않고 **유튜브 ID만** 저장한다. 영상 11자, 재생목록 13~64자 형식을 DB에서 검사.
+  - `recorded_on`(훈련한 날)은 필수, `schedule_id`(팀 일정)·`log_id`(개인 기록) 연결은 선택.
+  - 공개 범위 `team`(팀원 전체)·`private`(나만). 팀 공개는 팀이 있어야 함.
+  - 올린 사람은 수정·삭제, 운영진은 팀 영상을 정리(수정·삭제)할 수 있음.
+  - 썸네일은 `i.ytimg.com` 주소만 허용. 영상은 시작 시각(`start_seconds`)을 저장할 수 있음.
+
+### 팀 로고 저장소
+- 버킷 `team-logos`(공개 읽기), 2MB 이하, `image/png`·`image/jpeg`·`image/webp`만.
+- 경로는 `<team_id>/logo-<숫자>.webp`. 그 팀 운영진만 올리고 바꾸고 지움.
+- 앱이 올리기 전에 정사각형으로 자르고 512×512 WebP로 바꾼다. SVG·GIF·HEIC는 받지 않음.
+
+## 로컬 확인
+
+```bash
+PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
+```
+
+`supabase/tests/local_stub.sql`이 Supabase의 auth·storage·역할을 흉내 낸다. `v2_checks.sql`의 "-> fail" 줄 아래마다 오류가 나와야 정상(10곳).
+
+## 운영 DB에 적용
+
+아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004_v2_teams_places_videos.sql` 전체를 붙여 넣고 실행한다.
+기존 데이터를 지우는 문장은 없다.
