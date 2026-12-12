@@ -1,5 +1,5 @@
 -- 0004 동작 확인: 팀 만들기, 코드 참여·승인, 시도 제한, 등번호 중복, 권한, 영상, 로고 경로, 마지막 운영진, 팀 삭제
--- 각 "-> fail" 줄 바로 아래에 ERROR가 나와야 정상
+-- 각 "-> fail" 줄 바로 아래에 ERROR가 나와야 정상 (12곳)
 \set ON_ERROR_STOP 0
 -- users
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a'),('00000000-0000-0000-0000-00000000000b'),('00000000-0000-0000-0000-00000000000c');
@@ -70,3 +70,22 @@ select delete_team((select id from teams), '학교');
 select delete_team((select id from teams), '학교팀');
 reset role;
 select (select count(*) from teams) teams, (select count(*) from team_members) members, (select count(*) from training_videos) videos;
+-- 참석 응답
+reset role;
+insert into teams (id,name,league,affiliation,created_by) values ('22222222-2222-2222-2222-222222222222','응답팀','women','club','00000000-0000-0000-0000-00000000000a');
+insert into team_members values ('22222222-2222-2222-2222-222222222222','00000000-0000-0000-0000-00000000000a','admin','active',11);
+insert into team_members (team_id,user_id) values ('22222222-2222-2222-2222-222222222222','00000000-0000-0000-0000-00000000000b');
+insert into schedules (id,user_id,team_id,type,title,start_at,rsvp_deadline) values
+ ('33333333-3333-3333-3333-333333333333','00000000-0000-0000-0000-00000000000a','22222222-2222-2222-2222-222222222222','training','열린 일정',now()+interval '2 days',now()+interval '1 day'),
+ ('44444444-4444-4444-4444-444444444444','00000000-0000-0000-0000-00000000000a','22222222-2222-2222-2222-222222222222','training','마감된 일정',now()+interval '2 days',now()-interval '1 hour');
+set role authenticated;
+select as_user('00000000-0000-0000-0000-00000000000b');
+insert into schedule_rsvps (schedule_id,user_id,status) values ('33333333-3333-3333-3333-333333333333','00000000-0000-0000-0000-00000000000b','going');
+\echo -- rsvp after deadline -> fail
+insert into schedule_rsvps (schedule_id,user_id,status) values ('44444444-4444-4444-4444-444444444444','00000000-0000-0000-0000-00000000000b','going');
+select as_user('00000000-0000-0000-0000-00000000000c');
+\echo -- outsider rsvp -> fail
+insert into schedule_rsvps (schedule_id,user_id,status) values ('33333333-3333-3333-3333-333333333333','00000000-0000-0000-0000-00000000000c','going');
+select count(*) c_sees_rsvps from schedule_rsvps;
+reset role;
+select code ~ '^LAX-[A-HJKMNP-Z2-9]{4}$' and code !~ '[L01IO]' as code_alphabet_ok from team_invites;

@@ -7,7 +7,7 @@ Supabase Postgres. 마이그레이션은 `supabase/migrations/`에 순서대로 
 | `0001_schema.sql` | v1 기본 스키마: 프로필, 팀(이름만), 드릴, 훈련, 기록, AI 피드백, 일정, 공유, 사용량 |
 | `0002_rls.sql` | v1 RLS: 본인 데이터만, 드릴은 읽기 전용 |
 | `0003_session_target_skills.sql` | 훈련 목표 기술 최대 3개 |
-| `0004_v2_teams_places_videos.sql` | v2: 팀 프로필·팀원·초대, 장소, 저장 드릴, 확정 드릴, 미팅 요약, 훈련 영상, 팀 로고 저장소 |
+| `0004_v2_teams_places_videos.sql` | v2: 팀 프로필·팀원·초대, 장소, 참석 응답, 저장 드릴, 확정 드릴·드릴 출처, 미팅 요약, 훈련 영상, 팀 로고 저장소 |
 
 ## 관계도
 
@@ -20,6 +20,8 @@ erDiagram
   profiles ||--o{ places : "개인 장소"
   teams |o--o| places : "기본 훈련 장소"
   teams ||--o{ schedules : "팀 일정"
+  schedules ||--o{ schedule_rsvps : "참석 응답"
+  profiles ||--o{ schedule_rsvps : ""
   places |o--o{ schedules : "장소"
   teams |o--o{ training_sessions : "팀 훈련"
   training_sessions ||--o{ session_drills : "드릴 (확정 여부)"
@@ -44,7 +46,8 @@ erDiagram
   - 마지막 운영진은 다른 팀원을 운영진으로 정해야 나가거나 강등될 수 있음(트리거).
   - 본인은 등번호만 바꿀 수 있고, 역할·상태·직함은 운영진만.
   - v1의 `profiles.team_id`는 팀원 행으로 옮기고 호환용으로 남김.
-- **team_invites**: `LAX-` + 4자리(헷갈리는 I·O·0·1 제외), 링크 토큰 22자, 7일·30회, 회수 시각.
+- **team_invites**: `LAX-` + 4자리(헷갈리는 0·O·1·I·L을 뺀 31종, DB 함수가 `gen_random_bytes`로 생성), 링크 토큰 22자, 7일·30회, 회수 시각.
+- 가입 승인은 기본 꺼짐(`requires_approval = false`). 운영진이 켜면 코드로 들어온 사람은 승인 대기.
 - **invite_attempts**: 코드 입력 실패를 기록해 10분에 5회까지만 허용.
 
 ### 함수 (security definer, 로그인 사용자만 실행)
@@ -57,12 +60,14 @@ erDiagram
 | `is_team_member`, `is_team_admin`, `shares_team` | RLS 정책에서 쓰는 권한 확인 |
 
 ### 장소
-- **places**: 카카오 로컬 API 검색 결과에서 고른 값만 저장(이름, 도로명 주소, 카카오 장소 ID, 좌표).
+- **places**: 카카오 로컬 API 검색 결과에서 고른 값만 저장(이름, 도로명 주소, 지번 주소, 카카오 장소 ID, 좌표).
   - 좌표는 국내 범위만 허용. 팀 장소는 운영진이 관리하고 팀원이 봄.
-- **schedules**에 `place_id` 추가. 팀 일정은 팀원이 보고 운영진이 관리.
+- **schedules**에 `place_id`, `rsvp_deadline`(응답 마감) 추가, 일정 종류에 `friendly`(친선전) 추가. 팀 일정은 팀원이 보고 운영진이 관리.
+- **schedule_rsvps**: 팀 일정 참석 응답(참석·미정·불참). 팀원은 현황을 보고, 본인 응답은 마감 전까지만 쓰고 바꿈.
 
 ### 훈련·드릴
 - **session_drills.is_locked**: 확정(자물쇠)한 드릴. 다시 만들어도 유지.
+- **session_drills.source**: `generated`(AI·자동 구성) · `picked`(직접 선택) · `swapped`(교체). AI 훈련 유지율 지표에 씀.
 - **training_sessions.team_id**: 팀 훈련. 저장한 팀 훈련은 팀원이 볼 수 있음.
 - **saved_drills**: 드릴 저장(책갈피).
 
@@ -82,13 +87,24 @@ erDiagram
 - 경로는 `<team_id>/logo-<숫자>.webp`. 그 팀 운영진만 올리고 바꾸고 지움.
 - 앱이 올리기 전에 정사각형으로 자르고 512×512 WebP로 바꾼다. SVG·GIF·HEIC는 받지 않음.
 
+## 기획서와 이름이 다른 것
+
+기획서 초안의 이름 대신 v1에서 이어 온 테이블을 그대로 쓴다.
+
+| 기획서 | 실제 테이블 |
+|---|---|
+| `trainings` → `training_blocks` → `training_slots` | `training_sessions` → `session_drills`(`phase`로 워밍업·메인·쿨다운 구분) |
+| 슬롯 `locked`, `source` | `session_drills.is_locked`, `session_drills.source` |
+| `events`, `event_rsvps` | `schedules`, `schedule_rsvps` |
+| `owner_type`(개인·팀) | `team_id`가 비었으면 개인, 있으면 팀 |
+
 ## 로컬 확인
 
 ```bash
 PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
 ```
 
-`supabase/tests/local_stub.sql`이 Supabase의 auth·storage·역할을 흉내 낸다. `v2_checks.sql`의 "-> fail" 줄 아래마다 오류가 나와야 정상(10곳).
+`supabase/tests/local_stub.sql`이 Supabase의 auth·storage·역할을 흉내 낸다. `v2_checks.sql`의 "-> fail" 줄 아래마다 오류가 나와야 정상(12곳).
 
 ## 운영 DB에 적용
 

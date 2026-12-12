@@ -11,7 +11,8 @@ the field, log it, and get feedback that shapes the next session.
 | --- | --- |
 | `api/` | Python FastAPI backend, deployed to Google Cloud Run |
 | `web/` | Next.js frontend (moved in during step 3) |
-| `docs/` | setup guides and design notes |
+| `supabase/` | database migrations (`migrations/`) and local permission checks (`tests/`) |
+| `docs/` | setup guides and design notes, including [`db-schema.md`](docs/db-schema.md) |
 | `brand/` | logo kit: wordmarks (light, dark, transparent) and app icons |
 | `.github/workflows/` | CI (lint, tests) and Cloud Run deployment |
 
@@ -22,7 +23,13 @@ Browser (Next.js) ──Supabase Auth──▶ access token
        │
        └── Bearer token ──▶ FastAPI on Cloud Run ──RLS──▶ Supabase Postgres
                                      │
-                                     └──▶ Claude API (session generation, feedback)
+                                     ├──▶ Claude API (session generation, feedback)
+                                     ├──▶ Kakao Local API (place search)
+                                     └──▶ YouTube oEmbed / Data API (training video links)
 ```
+
+Team logos are uploaded straight from the browser to the Supabase Storage bucket `team-logos`
+(PNG, JPG or WebP, up to 2 MB, resized to 512×512 WebP before upload). Training videos are never
+uploaded: only YouTube IDs are stored.
 
 Data pipeline (planned): Postgres → BigQuery → dbt models → dashboard.

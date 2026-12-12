@@ -9,6 +9,11 @@ create type member_status    as enum ('pending', 'active');
 create type dominant_hand    as enum ('right', 'left');
 create type video_kind       as enum ('video', 'playlist');
 create type video_visibility as enum ('team', 'private');
+create type drill_source     as enum ('generated', 'picked', 'swapped');  -- AI·자동 구성 / 직접 선택 / 교체
+create type rsvp_status      as enum ('going', 'maybe', 'not_going');
+
+-- 일정 종류에 친선전 추가 (기존: training, match, etc)
+alter type schedule_type add value if not exists 'friendly';
 
 -- ── 1. 프로필: 기본 등번호, 주로 쓰는 손 ─────────────
 alter table profiles
@@ -23,6 +28,7 @@ create table places (
   owner_id        uuid references profiles (id) on delete cascade,
   name            text not null check (char_length(name) between 1 and 30),
   road_address    text not null check (char_length(road_address) between 5 and 120),
+  jibun_address   text check (char_length(jibun_address) <= 120),
   kakao_place_id  text check (kakao_place_id ~ '^[0-9]{1,20}$'),
   lat             double precision not null check (lat between 33 and 39),
   lng             double precision not null check (lng between 124 and 132),
@@ -41,7 +47,7 @@ alter table teams
   -- team-logos 버킷 안의 경로: <team_id>/logo-<숫자>.webp
   add column logo_path          text,
   add column home_place_id      uuid references places (id) on delete set null,
-  add column requires_approval  boolean not null default true,
+  add column requires_approval  boolean not null default false,
   add column updated_at         timestamptz not null default now();
 
 alter table teams
@@ -128,13 +134,13 @@ create trigger team_members_last_admin
 create table team_invites (
   id                 uuid primary key default gen_random_uuid(),
   team_id            uuid not null references teams (id) on delete cascade,
-  -- 헷갈리는 글자(I, O, 0, 1) 제외
-  code               text not null unique check (code ~ '^LAX-[A-HJ-NP-Z2-9]{4}$'),
+  -- 헷갈리는 글자(0, O, 1, I, L) 제외한 31종
+  code               text not null unique check (code ~ '^LAX-[A-HJKMNP-Z2-9]{4}$'),
   token              text not null unique check (token ~ '^[A-Za-z0-9_-]{22}$'),
   expires_at         timestamptz not null default now() + interval '7 days',
   max_uses           int not null default 30 check (max_uses between 1 and 100),
   used_count         int not null default 0 check (used_count between 0 and max_uses),
-  requires_approval  boolean not null default true,
+  requires_approval  boolean not null default false,
   created_by         uuid references profiles (id) on delete set null,
   revoked_at         timestamptz,
   created_at         timestamptz not null default now()
@@ -153,12 +159,12 @@ create index on invite_attempts (user_id, attempted_at desc);
 create or replace function new_invite_code() returns text
 language plpgsql volatile as $$
 declare
-  alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';  -- 31자
   bytes bytea := gen_random_bytes(4);
   out text := 'LAX-';
 begin
   for i in 0..3 loop
-    out := out || substr(alphabet, (get_byte(bytes, i) % 32) + 1, 1);
+    out := out || substr(alphabet, (get_byte(bytes, i) % 31) + 1, 1);
   end loop;
   return out;
 end $$;
@@ -195,7 +201,7 @@ end $$;
 create or replace function create_team(
   p_name text, p_league gender, p_affiliation team_affiliation,
   p_description text default null, p_region text default null,
-  p_requires_approval boolean default true, p_jersey int default null
+  p_requires_approval boolean default false, p_jersey int default null
 ) returns teams
 language plpgsql security definer set search_path = public as $$
 declare
@@ -274,7 +280,17 @@ end $$;
 
 -- ── 6. 일정·훈련: 팀 일정, 장소, 확정(자물쇠) 드릴 ───
 alter table schedules
-  add column place_id uuid references places (id) on delete set null;
+  add column place_id      uuid references places (id) on delete set null,
+  add column rsvp_deadline timestamptz;
+
+-- 팀 일정 참석 응답
+create table schedule_rsvps (
+  schedule_id   uuid not null references schedules (id) on delete cascade,
+  user_id       uuid not null references profiles (id) on delete cascade,
+  status        rsvp_status not null,
+  responded_at  timestamptz not null default now(),
+  primary key (schedule_id, user_id)
+);
 create index on schedules (team_id, start_at);
 
 alter table training_sessions
@@ -282,7 +298,8 @@ alter table training_sessions
 create index on training_sessions (team_id, updated_at desc);
 
 alter table session_drills
-  add column is_locked boolean not null default false;
+  add column is_locked boolean not null default false,
+  add column source    drill_source not null default 'generated';
 
 -- ── 7. 드릴 저장 (책갈피) ────────────────────────────
 create table saved_drills (
@@ -347,6 +364,7 @@ alter table team_invites        enable row level security;
 alter table invite_attempts     enable row level security;
 alter table saved_drills        enable row level security;
 alter table team_meeting_notes  enable row level security;
+alter table schedule_rsvps      enable row level security;
 alter table training_videos     enable row level security;
 
 -- profiles: 같은 팀 팀원의 이름·등번호는 볼 수 있음
@@ -408,6 +426,16 @@ create policy "schedules_select_team" on schedules for select to authenticated
 create policy "schedules_write_team_admin" on schedules for all to authenticated
   using (team_id is not null and is_team_admin(team_id))
   with check (team_id is not null and is_team_admin(team_id));
+
+-- schedule_rsvps: 그 팀 팀원은 응답 현황을 보고, 본인 응답만 쓰고 바꿈(마감 전까지)
+create policy "rsvps_select_team" on schedule_rsvps for select to authenticated
+  using (exists (select 1 from schedules s where s.id = schedule_id and s.team_id is not null and is_team_member(s.team_id)));
+create policy "rsvps_write_self" on schedule_rsvps for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid()
+              and exists (select 1 from schedules s where s.id = schedule_id and s.team_id is not null
+                            and is_team_member(s.team_id)
+                            and (s.rsvp_deadline is null or s.rsvp_deadline > now())));
 
 -- training_sessions: 저장한 팀 훈련은 팀원이 볼 수 있음
 create policy "sessions_select_team" on training_sessions for select to authenticated
