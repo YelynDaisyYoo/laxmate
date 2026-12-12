@@ -8,6 +8,7 @@ Supabase Postgres. 마이그레이션은 `supabase/migrations/`에 순서대로 
 | `0002_rls.sql` | v1 RLS: 본인 데이터만, 드릴은 읽기 전용 |
 | `0003_session_target_skills.sql` | 훈련 목표 기술 최대 3개 |
 | `0004_v2_teams_places_videos.sql` | v2: 팀 프로필·팀원·초대, 장소, 참석 응답, 저장 드릴, 확정 드릴·드릴 출처, 미팅 요약, 훈련 영상, 팀 로고 저장소 |
+| `0005_api_grants.sql` | 서버가 쓰는 `authenticated` 역할에 테이블 권한을 직접 부여, `anon`에는 아무것도 열지 않음 |
 
 ## 관계도
 
@@ -112,6 +113,12 @@ PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
 ```
 
 `supabase/tests/local_stub.sql`이 Supabase의 auth·storage·역할을 흉내 낸다. `v2_checks.sql`의 "-> fail" 줄 아래마다 오류가 나와야 정상(12곳). 끝부분의 미리보기·명단 확인은 결과 값을 눈으로 확인.
+
+## Supabase 프로젝트 설정
+
+- Enable Data API: 켜기(지금 운영 DB와 맞춤). v2 화면이 모두 FastAPI를 거치게 되면 끄는 것을 검토
+- Grant API access to new tables automatically: 끄기. 권한은 `0005`처럼 마이그레이션에 직접 적는다
+- Enable RLS on new tables automatically: 켜기. 정책을 깜빡한 새 테이블은 아무도 못 읽게 막힘
 
 ## 운영 DB에 적용
 
