@@ -89,3 +89,20 @@ insert into schedule_rsvps (schedule_id,user_id,status) values ('33333333-3333-3
 select count(*) c_sees_rsvps from schedule_rsvps;
 reset role;
 select code ~ '^LAX-[A-HJKMNP-Z2-9]{4}$' and code !~ '[L01IO]' as code_alphabet_ok from team_invites;
+-- 이름 표시: 미리보기와 명단
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-00000000000d');
+insert into profiles (id,name,gender,experience,player_role,default_jersey) values ('00000000-0000-0000-0000-00000000000d','이서연','women','beginner','field',23);
+set role authenticated;
+select as_user('00000000-0000-0000-0000-00000000000a');
+select set_config('t.code2', (select code from issue_team_invite('22222222-2222-2222-2222-222222222222')), false);
+\echo -- outsider D: preview shows inviter "유예린 #11" and member count
+select as_user('00000000-0000-0000-0000-00000000000d');
+select team_name, member_count, inviter_name || ' #' || inviter_jersey as inviter from preview_invite(current_setting('t.code2'));
+\echo -- outsider D cannot read roster or profiles directly (0 rows)
+select count(*) d_roster from team_roster; select count(*) d_profiles_other from profiles where id <> auth.uid();
+\echo -- jersey change shows up immediately in display_name
+select as_user('00000000-0000-0000-0000-00000000000a');
+update team_members set jersey = 10 where user_id = '00000000-0000-0000-0000-00000000000a' and team_id = '22222222-2222-2222-2222-222222222222';
+select display_name from team_roster where team_id = '22222222-2222-2222-2222-222222222222' order by display_name;
+reset role;

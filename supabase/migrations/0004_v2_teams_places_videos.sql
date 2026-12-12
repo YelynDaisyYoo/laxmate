@@ -265,6 +265,36 @@ begin
   return m;
 end $$;
 
+-- 초대 미리보기: 아직 팀원이 아니어도 코드·링크로 팀 정보와 초대한 사람을 볼 수 있게 한다.
+-- 시도 횟수 제한은 join_team과 같은 기록을 쓴다. 코드가 틀리면 빈 결과.
+create or replace function preview_invite(p_code_or_token text)
+returns table (
+  team_id uuid, team_name text, league gender, affiliation team_affiliation, region text,
+  description text, logo_path text, member_count int, requires_approval boolean,
+  expires_at timestamptz, inviter_name text, inviter_jersey int
+)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not_signed_in' using errcode = '42501';
+  end if;
+  if (select count(*) from invite_attempts
+       where user_id = auth.uid() and not succeeded and attempted_at > now() - interval '10 minutes') >= 5 then
+    raise exception 'too_many_attempts: 10분 뒤에 다시 시도해 주세요' using errcode = 'P0001';
+  end if;
+  return query
+  select t.id, t.name, t.league, t.affiliation, t.region, t.description, t.logo_path,
+         (select count(*)::int from team_members m where m.team_id = t.id and m.status = 'active'),
+         i.requires_approval, i.expires_at,
+         p.name, im.jersey
+  from team_invites i
+  join teams t on t.id = i.team_id
+  left join profiles p on p.id = i.created_by
+  left join team_members im on im.team_id = i.team_id and im.user_id = i.created_by and im.status = 'active'
+  where (i.code = upper(btrim(p_code_or_token)) or i.token = btrim(p_code_or_token))
+    and i.revoked_at is null and i.expires_at > now() and i.used_count < i.max_uses;
+end $$;
+
 -- 팀 삭제: 운영진만, 팀 이름을 정확히 입력해야 함
 create or replace function delete_team(p_team uuid, p_confirm_name text) returns void
 language plpgsql security definer set search_path = public as $$
@@ -467,15 +497,26 @@ create policy "videos_update" on training_videos for update to authenticated
 create policy "videos_delete" on training_videos for delete to authenticated
   using (owner_id = auth.uid() or (team_id is not null and is_team_admin(team_id)));
 
+-- 팀원 명단: 화면에 "본명 #등번호"를 그릴 때 쓰는 뷰. 이름은 어디에도 복사해 두지 않고 매번 여기서 만든다.
+-- security_invoker라 보는 사람의 RLS가 그대로 적용됨(같은 팀 활동 팀원만 보임).
+create view team_roster with (security_invoker = true) as
+select m.team_id, m.user_id, p.name, m.jersey, m.role, m.status, m.title,
+       p.player_role, p.dominant_hand, p.experience, m.joined_at,
+       p.name || coalesce(' #' || m.jersey::text, '') as display_name
+from team_members m join profiles p on p.id = m.user_id;
+grant select on team_roster to authenticated;
+
 -- 함수 실행 권한: 로그인한 사용자만
 revoke execute on function create_team(text, gender, team_affiliation, text, text, boolean, int) from public;
 revoke execute on function join_team(text, int) from public;
 revoke execute on function issue_team_invite(uuid) from public;
 revoke execute on function delete_team(uuid, text) from public;
+revoke execute on function preview_invite(text) from public;
 grant execute on function create_team(text, gender, team_affiliation, text, text, boolean, int) to authenticated;
 grant execute on function join_team(text, int) to authenticated;
 grant execute on function issue_team_invite(uuid) to authenticated;
 grant execute on function delete_team(uuid, text) to authenticated;
+grant execute on function preview_invite(text) to authenticated;
 
 -- ── 11. 팀 로고 저장소 ───────────────────────────────
 -- 받는 형식: PNG·JPG·WebP, 2MB 이하. 앱이 올리기 전에 정사각형으로 자르고 512×512 WebP로 바꿔서 올린다.

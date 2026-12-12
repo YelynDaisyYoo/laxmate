@@ -57,7 +57,14 @@ erDiagram
 | `join_team(code_or_token, jersey)` | 코드·링크로 참여. 승인 필요 팀이면 대기. 틀린 코드면 null |
 | `issue_team_invite(team)` | 새 코드 발급, 이전 코드 회수 (운영진) |
 | `delete_team(team, confirm_name)` | 팀 이름을 정확히 입력해야 삭제 (운영진) |
+| `preview_invite(code_or_token)` | 아직 팀원이 아닌 사람에게 팀 정보·인원·초대한 사람(본명·등번호)을 보여 줌. 시도 제한 공유 |
 | `is_team_member`, `is_team_admin`, `shares_team` | RLS 정책에서 쓰는 권한 확인 |
+
+### 사람 이름 표시 ("본명 #등번호")
+- 이름 글자를 다른 테이블에 복사해 두지 않는다. 화면마다 `profiles.name` + 그 팀의 `team_members.jersey`로 만든다.
+- 뷰 `team_roster`의 `display_name`이 이 값이다(RLS 그대로 적용, 같은 팀 팀원만 보임). 이름이나 등번호를 바꾸면 모든 화면에 바로 반영된다.
+- 등번호가 없으면 본명만, 개인 모드는 `profiles.default_jersey`, 팀을 나간 사람이 올린 영상은 본명만 보여 준다.
+- 영상·초대·미팅 요약에는 사람의 id만 저장한다(`owner_id`, `created_by`, `decisions[].owner_id`).
 
 ### 장소
 - **places**: 카카오 로컬 API 검색 결과에서 고른 값만 저장(이름, 도로명 주소, 지번 주소, 카카오 장소 ID, 좌표).
@@ -104,7 +111,7 @@ erDiagram
 PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
 ```
 
-`supabase/tests/local_stub.sql`이 Supabase의 auth·storage·역할을 흉내 낸다. `v2_checks.sql`의 "-> fail" 줄 아래마다 오류가 나와야 정상(12곳).
+`supabase/tests/local_stub.sql`이 Supabase의 auth·storage·역할을 흉내 낸다. `v2_checks.sql`의 "-> fail" 줄 아래마다 오류가 나와야 정상(12곳). 끝부분의 미리보기·명단 확인은 결과 값을 눈으로 확인.
 
 ## 운영 DB에 적용
 
