@@ -122,5 +122,5 @@ PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
 
 ## 운영 DB에 적용
 
-아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004_v2_teams_places_videos.sql` 전체를 붙여 넣고 실행한다.
+아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004_v2_teams_places_videos.sql`, `0005_api_grants.sql`을 순서대로 붙여 넣고 실행한다.
 기존 데이터를 지우는 문장은 없다.
