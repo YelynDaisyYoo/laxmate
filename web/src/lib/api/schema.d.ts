@@ -616,6 +616,8 @@ export interface components {
             description: string | null;
             /** Home Place Id */
             home_place_id: string | null;
+            /** Home Place Name */
+            home_place_name: string | null;
             /**
              * Id
              * Format: uuid
@@ -733,6 +735,49 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** LiveLookupOut */
+        LiveLookupOut: {
+            /** Address */
+            address?: string | null;
+            /** Category */
+            category?: string | null;
+            /** Found */
+            found: boolean;
+            /** Kakao Place Id */
+            kakao_place_id?: string | null;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            /** Map Url */
+            map_url?: string | null;
+            /** Place Name */
+            place_name?: string | null;
+            /** Road Address */
+            road_address?: string | null;
+        };
+        /**
+         * LivePlaceOut
+         * @description Kakao's answer right now. Show it; never store or cache it.
+         */
+        LivePlaceOut: {
+            /** Address */
+            address: string | null;
+            /** Category */
+            category: string | null;
+            /** Kakao Place Id */
+            kakao_place_id: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Map Url */
+            map_url: string;
+            /** Place Name */
+            place_name: string;
+            /** Road Address */
+            road_address: string | null;
+        };
         /** MeOut */
         MeOut: {
             /** Email */
@@ -839,6 +884,10 @@ export interface components {
              * @enum {string}
              */
             affiliation: "school" | "club";
+            /** Home Place Id */
+            home_place_id: string | null;
+            /** Home Place Name */
+            home_place_name: string | null;
             /** Jersey */
             jersey: number | null;
             /**
@@ -875,6 +924,31 @@ export interface components {
             query: string;
             /** Team Id */
             team_id?: string | null;
+        };
+        /** PlaceOut */
+        PlaceOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kakao Place Id */
+            kakao_place_id: string | null;
+            /** Map Url */
+            map_url?: string | null;
+            /** Name */
+            name: string;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Search Query */
+            search_query: string | null;
+            /** Team Id */
+            team_id: string | null;
         };
         /** PlaceRename */
         PlaceRename: {
@@ -1002,6 +1076,40 @@ export interface components {
              */
             status: "going" | "maybe" | "not_going";
         };
+        /** RsvpOut */
+        RsvpOut: {
+            /**
+             * Responded At
+             * Format: date-time
+             */
+            responded_at: string;
+            /**
+             * Schedule Id
+             * Format: uuid
+             */
+            schedule_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "going" | "maybe" | "not_going";
+        };
+        /** RsvpRowOut */
+        RsvpRowOut: {
+            /** Display Name */
+            display_name: string;
+            /** Jersey */
+            jersey: number | null;
+            /** Responded At */
+            responded_at: string | null;
+            /** Status */
+            status: ("going" | "maybe" | "not_going") | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** SaveIn */
         SaveIn: {
             conditions: components["schemas"]["ConditionsIn"];
@@ -1056,6 +1164,8 @@ export interface components {
             place_id?: string | null;
             /** Rsvp Deadline */
             rsvp_deadline?: string | null;
+            /** Session Id */
+            session_id?: string | null;
             /**
              * Start At
              * Format: date-time
@@ -1071,6 +1181,63 @@ export interface components {
              */
             type: "training" | "friendly" | "match" | "etc";
         };
+        /** ScheduleOut */
+        ScheduleOut: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** End At */
+            end_at: string | null;
+            /** Going Count */
+            going_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kakao Place Id */
+            kakao_place_id: string | null;
+            /** Map Url */
+            map_url?: string | null;
+            /** Maybe Count */
+            maybe_count: number;
+            /** Member Count */
+            member_count: number;
+            /** Memo */
+            memo: string | null;
+            /** My Rsvp */
+            my_rsvp: ("going" | "maybe" | "not_going") | null;
+            /** Not Going Count */
+            not_going_count: number;
+            /** Place Id */
+            place_id: string | null;
+            /** Place Name */
+            place_name: string | null;
+            /** Rsvp Deadline */
+            rsvp_deadline: string | null;
+            /** Session Id */
+            session_id: string | null;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Team Id */
+            team_id: string | null;
+            /** Team Name */
+            team_name: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "training" | "friendly" | "match" | "etc";
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** SchedulePatch */
         SchedulePatch: {
             /** End At */
@@ -1081,6 +1248,8 @@ export interface components {
             place_id?: string | null;
             /** Rsvp Deadline */
             rsvp_deadline?: string | null;
+            /** Session Id */
+            session_id?: string | null;
             /** Start At */
             start_at?: string | null;
             /** Title */
@@ -1127,6 +1296,8 @@ export interface components {
             description: string | null;
             /** Home Place Id */
             home_place_id: string | null;
+            /** Home Place Name */
+            home_place_name: string | null;
             /**
              * Id
              * Format: uuid
@@ -1450,9 +1621,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["PlaceOut"][];
                 };
             };
             /** @description Validation Error */
@@ -1485,9 +1654,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PlaceOut"];
                 };
             };
             /** @description Validation Error */
@@ -1518,7 +1685,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["LivePlaceOut"][];
                 };
             };
             /** @description Validation Error */
@@ -1582,9 +1749,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PlaceOut"];
                 };
             };
             /** @description Validation Error */
@@ -1615,7 +1780,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["LiveLookupOut"];
                 };
             };
             /** @description Validation Error */
@@ -1648,9 +1813,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["ScheduleOut"][];
                 };
             };
             /** @description Validation Error */
@@ -1683,9 +1846,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ScheduleOut"];
                 };
             };
             /** @description Validation Error */
@@ -1716,9 +1877,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ScheduleOut"];
                 };
             };
             /** @description Validation Error */
@@ -1782,9 +1941,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ScheduleOut"];
                 };
             };
             /** @description Validation Error */
@@ -1819,9 +1976,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RsvpOut"];
                 };
             };
             /** @description Validation Error */
@@ -1852,9 +2007,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["RsvpRowOut"][];
                 };
             };
             /** @description Validation Error */

@@ -11,6 +11,7 @@ export function TaskPage({
   backIcon = "back",
   children,
   footer,
+  action,
 }: {
   title: string;
   step?: string;
@@ -18,6 +19,8 @@ export function TaskPage({
   backIcon?: "back" | "close";
   children: ReactNode;
   footer?: ReactNode;
+  /** a button on the right of the header (share, more) */
+  action?: ReactNode;
 }) {
   const Icon = backIcon === "close" ? X : ChevronLeft;
   return (
@@ -30,10 +33,11 @@ export function TaskPage({
         >
           <Icon aria-hidden className="size-6" />
         </Link>
-        <div>
-          <h1 className="text-m-title-3">{title}</h1>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-m-title-3">{title}</h1>
           {step ? <p className="text-caption text-muted-foreground">{step}</p> : null}
         </div>
+        {action}
       </header>
       <main className="flex flex-1 flex-col gap-5 px-4 py-5">{children}</main>
       {footer ? (

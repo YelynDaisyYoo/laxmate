@@ -16,7 +16,8 @@ router = APIRouter(tags=["teams"])
 User = Annotated[CurrentUser, Depends(get_current_user)]
 
 TEAM_COLS = """t.id, t.name, t.league, t.affiliation, t.description, t.region, t.logo_path,
-  t.home_place_id, t.requires_approval, t.created_at, t.updated_at"""
+  t.home_place_id, (select hp.name from places hp where hp.id = t.home_place_id) as home_place_name,
+  t.requires_approval, t.created_at, t.updated_at"""
 
 
 class TeamIn(BaseModel):
@@ -63,6 +64,7 @@ class TeamOut(BaseModel):
     region: str | None
     logo_path: str | None
     home_place_id: UUID | None
+    home_place_name: str | None
     requires_approval: bool
     created_at: datetime
     updated_at: datetime
