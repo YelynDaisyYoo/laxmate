@@ -26,7 +26,14 @@ function NewTeam() {
   async function submit() {
     setShowErrors(true);
     setError(null);
-    if (Object.keys(teamFormErrors(state, true)).length > 0 || !state.league || !state.affiliation) return;
+    if (Object.keys(teamFormErrors(state, true)).length > 0 || !state.league || !state.affiliation) {
+      // The messages sit next to each field, often above the screen: say so here and go to the first one.
+      setError("빨간 글씨로 표시된 칸을 확인해 주세요");
+      requestAnimationFrame(() =>
+        document.querySelector('[aria-invalid="true"], [data-field-error]')?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      );
+      return;
+    }
     setBusy(true);
     try {
       const team = await create.mutateAsync({
