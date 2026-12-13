@@ -1,0 +1,54 @@
+name: db-backup
+
+# Daily backup of the production database (public schema) to Cloud Storage.
+# The free Supabase plan keeps no backups, so this is ours. Files older than 30 days are
+# deleted by the bucket's lifecycle rule. One-time setup and restore steps: docs/backup.md
+#
+# Scheduled runs only happen from the default branch (main).
+
+on:
+  schedule:
+    - cron: "17 18 * * *" # 03:17 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # Workload Identity Federation, no stored key
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    # Skips quietly until the backup variables are set (docs/backup.md, step 4).
+    if: ${{ vars.BACKUP_BUCKET != '' && vars.BACKUP_SA != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.BACKUP_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Dump the database
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        run: |
+          DATABASE_URL="$(gcloud secrets versions access latest --secret=database-url --project="$PROJECT_ID")"
+          echo "::add-mask::$DATABASE_URL"
+          export DATABASE_URL
+          FILE="laxmate-$(TZ=Asia/Seoul date +%F-%H%M).dump"
+          scripts/db_backup.sh "$FILE"
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+
+      - name: Upload to Cloud Storage
+        run: gcloud storage cp "$FILE" "gs://${{ vars.BACKUP_BUCKET }}/daily/$FILE"
+
+      - name: Remove the local copy
+        if: always()
+        run: rm -f laxmate-*.dump

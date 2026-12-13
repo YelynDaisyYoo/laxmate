@@ -137,6 +137,8 @@ PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
 
 ## 운영 DB에 적용
 
+적용 전에 `docs/backup.md`의 '직접 백업'으로 운영 DB를 한 번 백업한다(무료 플랜이라 Supabase 자동 백업이 없음).
+
 아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004`, `0005`, `0006`, `0007`, `0008`, 그다음 `supabase/seed/drills_v2_part1~4.sql`을 순서대로 실행한다.
 새 개발용 DB는 `0001`~`0008`과 `drills_v2` 파트 1~4만 실행하면 된다(v1 `seed.sql`의 53개가 `drills_v2.sql`에 같은 id로 들어 있음).
 서버 코드는 `0006` 이후의 `drills.base_drill_id`를 읽으므로, 운영 DB에 `0006`을 적용한 뒤에 main에 합친다.
