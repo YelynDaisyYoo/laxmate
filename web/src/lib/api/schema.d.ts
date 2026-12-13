@@ -130,6 +130,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Logs */
+        get: operations["list_logs_logs_get"];
+        put?: never;
+        /** Create Log */
+        post: operations["create_log_logs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/{log_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Log */
+        get: operations["read_log_logs__log_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Log */
+        delete: operations["delete_log_logs__log_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Log */
+        patch: operations["update_log_logs__log_id__patch"];
+        trace?: never;
+    };
+    "/logs/{log_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Feedback
+         * @description Feedback from this record and up to 5 earlier ones. The LLM writes it when it is set up
+         *     and its answer passes the checks; otherwise the rules do. Made again on each call.
+         */
+        post: operations["make_feedback_logs__log_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -479,6 +537,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stats */
+        get: operations["stats_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams": {
         parameters: {
             query?: never;
@@ -664,6 +739,20 @@ export interface components {
             index: number;
             /** Items */
             items: components["schemas"]["SavedItemIn"][];
+        };
+        /** AreaShare */
+        AreaShare: {
+            /** Area */
+            area: string;
+            /** Minutes */
+            minutes: number;
+        };
+        /** Bar */
+        Bar: {
+            /** Label */
+            label: string;
+            /** Minutes */
+            minutes: number;
         };
         /** CodeIn */
         CodeIn: {
@@ -935,6 +1024,23 @@ export interface components {
              */
             stage: "easy" | "standard" | "hard";
         };
+        /** FeedbackOut */
+        FeedbackOut: {
+            /** Based On */
+            based_on: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            mental: components["schemas"]["MentalOut"] | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "rule" | "llm";
+            technical: components["schemas"]["TechnicalOut"];
+        };
         /** GenerateIn */
         GenerateIn: {
             conditions: components["schemas"]["ConditionsIn"];
@@ -1079,6 +1185,172 @@ export interface components {
             /** Road Address */
             road_address: string | null;
         };
+        /** LogDrillIn */
+        LogDrillIn: {
+            /** Actual Seconds */
+            actual_seconds?: number | null;
+            /** Completed */
+            completed: boolean;
+            /**
+             * Drill Id
+             * Format: uuid
+             */
+            drill_id: string;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "warmup" | "main" | "cooldown";
+            /** Planned Minutes */
+            planned_minutes: number;
+        };
+        /** LogDrillOut */
+        LogDrillOut: {
+            /** Actual Seconds */
+            actual_seconds: number | null;
+            /** Completed */
+            completed: boolean;
+            /**
+             * Drill Id
+             * Format: uuid
+             */
+            drill_id: string;
+            /** Drill Name */
+            drill_name: string;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "warmup" | "main" | "cooldown";
+            /** Planned Minutes */
+            planned_minutes: number;
+        };
+        /** LogIn */
+        LogIn: {
+            /** Client Key */
+            client_key: string;
+            /** Confidence */
+            confidence?: number | null;
+            /** Drills */
+            drills: components["schemas"]["LogDrillIn"][];
+            /** Duration Seconds */
+            duration_seconds: number;
+            /**
+             * Ended At
+             * Format: date-time
+             */
+            ended_at: string;
+            /** Focus */
+            focus?: number | null;
+            /** Reflection */
+            reflection?: string | null;
+            /** Rpe */
+            rpe?: number | null;
+            /** Schedule Id */
+            schedule_id?: string | null;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Tension */
+            tension?: number | null;
+        };
+        /** LogListItem */
+        LogListItem: {
+            /** Completed Count */
+            completed_count: number;
+            /** Drill Count */
+            drill_count: number;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Has Feedback */
+            has_feedback: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Session Title */
+            session_title: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Team Name */
+            team_name: string | null;
+        };
+        /** LogOut */
+        LogOut: {
+            /** Attendance */
+            attendance: number | null;
+            /** Confidence */
+            confidence: number | null;
+            /** Drills */
+            drills: components["schemas"]["LogDrillOut"][];
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Ended At */
+            ended_at: string | null;
+            feedback: components["schemas"]["FeedbackOut"] | null;
+            /** Focus */
+            focus: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Completed */
+            is_completed: boolean;
+            /** Reflection */
+            reflection: string | null;
+            /** Rpe */
+            rpe: number | null;
+            /** Schedule Id */
+            schedule_id: string | null;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Session Title */
+            session_title: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Team Id */
+            team_id: string | null;
+            /** Team Name */
+            team_name: string | null;
+            /** Tension */
+            tension: number | null;
+        };
+        /** LogPatch */
+        LogPatch: {
+            /** Confidence */
+            confidence?: number | null;
+            /** Focus */
+            focus?: number | null;
+            /** Reflection */
+            reflection?: string | null;
+            /** Rpe */
+            rpe?: number | null;
+            /** Tension */
+            tension?: number | null;
+        };
         /** MeOut */
         MeOut: {
             /** Email */
@@ -1166,6 +1438,22 @@ export interface components {
             status?: "active" | null;
             /** Title */
             title?: string | null;
+        };
+        /** MentalOut */
+        MentalOut: {
+            /** Encouragement */
+            encouragement: string;
+            /** Routines */
+            routines: string[];
+        };
+        /** MentalPoint */
+        MentalPoint: {
+            /** Confidence */
+            confidence: number | null;
+            /** Focus */
+            focus: number | null;
+            /** Label */
+            label: string;
         };
         /**
          * MyProfileOut
@@ -1271,6 +1559,17 @@ export interface components {
              * @enum {string}
              */
             phase: "warmup" | "main" | "cooldown";
+        };
+        /** PlaylistItemOut */
+        PlaylistItemOut: {
+            /** Position */
+            position: number;
+            /** Thumbnail Url */
+            thumbnail_url: string | null;
+            /** Title */
+            title: string;
+            /** Video Id */
+            video_id: string;
         };
         /** PreviewOut */
         PreviewOut: {
@@ -1386,6 +1685,26 @@ export interface components {
         RenameIn: {
             /** Title */
             title: string;
+        };
+        /** ResolveOut */
+        ResolveOut: {
+            /** Embed Url */
+            embed_url: string;
+            /** Item Count */
+            item_count: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "video" | "playlist";
+            /** Start Seconds */
+            start_seconds: number | null;
+            /** Thumbnail Url */
+            thumbnail_url: string | null;
+            /** Title */
+            title: string;
+            /** Youtube Id */
+            youtube_id: string;
         };
         /** RsvpIn */
         RsvpIn: {
@@ -1683,6 +2002,32 @@ export interface components {
              */
             updated_at: string;
         };
+        /** StatsOut */
+        StatsOut: {
+            /** Areas */
+            areas: components["schemas"]["AreaShare"][];
+            /** Bars */
+            bars: components["schemas"]["Bar"][];
+            /** Log Count */
+            log_count: number;
+            /** Mental */
+            mental: components["schemas"]["MentalPoint"][];
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "week" | "month" | "all";
+            /** Previous Minutes */
+            previous_minutes: number | null;
+            /** Sessions */
+            sessions: number;
+            /** Total Minutes */
+            total_minutes: number;
+            /** Video Count */
+            video_count: number;
+            /** Weak Hand Minutes */
+            weak_hand_minutes: number;
+        };
         /** TeamIn */
         TeamIn: {
             /**
@@ -1774,6 +2119,17 @@ export interface components {
             /** Requires Approval */
             requires_approval?: boolean | null;
         };
+        /** TechnicalOut */
+        TechnicalOut: {
+            /** Improvements */
+            improvements: string[];
+            /** Next Skill */
+            next_skill: string | null;
+            /** Next Suggestion */
+            next_suggestion: string;
+            /** Strengths */
+            strengths: string[];
+        };
         /** ThemeOut */
         ThemeOut: {
             /** Description */
@@ -1809,6 +2165,71 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VideoDetail */
+        VideoDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Embed Url */
+            embed_url: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Item Count */
+            item_count: number | null;
+            /** Items */
+            items: components["schemas"]["PlaylistItemOut"][] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "video" | "playlist";
+            /** Log Id */
+            log_id: string | null;
+            /** Memo */
+            memo: string | null;
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /**
+             * Recorded On
+             * Format: date
+             */
+            recorded_on: string;
+            /** Schedule Id */
+            schedule_id: string | null;
+            /** Schedule Start At */
+            schedule_start_at: string | null;
+            /** Schedule Title */
+            schedule_title: string | null;
+            /** Start Seconds */
+            start_seconds: number | null;
+            /** Team Id */
+            team_id: string | null;
+            /** Thumbnail Url */
+            thumbnail_url: string | null;
+            /** Title */
+            title: string;
+            /** Uploader Display Name */
+            uploader_display_name: string | null;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "team" | "private";
+            /** Watch Url */
+            watch_url: string;
+            /** Youtube Id */
+            youtube_id: string;
+        };
         /** VideoIn */
         VideoIn: {
             /** Log Id */
@@ -1834,6 +2255,69 @@ export interface components {
              * @enum {string}
              */
             visibility: "team" | "private";
+        };
+        /** VideoOut */
+        VideoOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Embed Url */
+            embed_url: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Item Count */
+            item_count: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "video" | "playlist";
+            /** Log Id */
+            log_id: string | null;
+            /** Memo */
+            memo: string | null;
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /**
+             * Recorded On
+             * Format: date
+             */
+            recorded_on: string;
+            /** Schedule Id */
+            schedule_id: string | null;
+            /** Schedule Start At */
+            schedule_start_at: string | null;
+            /** Schedule Title */
+            schedule_title: string | null;
+            /** Start Seconds */
+            start_seconds: number | null;
+            /** Team Id */
+            team_id: string | null;
+            /** Thumbnail Url */
+            thumbnail_url: string | null;
+            /** Title */
+            title: string;
+            /** Uploader Display Name */
+            uploader_display_name: string | null;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "team" | "private";
+            /** Watch Url */
+            watch_url: string;
+            /** Youtube Id */
+            youtube_id: string;
         };
         /** VideoPatch */
         VideoPatch: {
@@ -2061,6 +2545,196 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_logs_logs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogListItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_log_logs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_log_logs__log_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                log_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_log_logs__log_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                log_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_log_logs__log_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                log_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_feedback_logs__log_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                log_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
                 };
             };
             /** @description Validation Error */
@@ -2892,6 +3566,37 @@ export interface operations {
             };
         };
     };
+    stats_stats_get: {
+        parameters: {
+            query?: {
+                period?: "week" | "month" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_teams_teams_get: {
         parameters: {
             query?: never;
@@ -3223,9 +3928,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["VideoOut"][];
                 };
             };
             /** @description Validation Error */
@@ -3258,9 +3961,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["VideoOut"];
                 };
             };
             /** @description Validation Error */
@@ -3293,9 +3994,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ResolveOut"];
                 };
             };
             /** @description Validation Error */
@@ -3326,9 +4025,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["VideoDetail"];
                 };
             };
             /** @description Validation Error */
@@ -3392,9 +4089,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["VideoOut"];
                 };
             };
             /** @description Validation Error */

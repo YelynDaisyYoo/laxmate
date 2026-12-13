@@ -36,6 +36,42 @@
         "title": "AlternativesIn",
         "type": "object"
       },
+      "AreaShare": {
+        "properties": {
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "area",
+          "minutes"
+        ],
+        "title": "AreaShare",
+        "type": "object"
+      },
+      "Bar": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "minutes"
+        ],
+        "title": "Bar",
+        "type": "object"
+      },
       "CodeIn": {
         "properties": {
           "code": {
@@ -931,6 +967,49 @@
         "title": "FamilyMember",
         "type": "object"
       },
+      "FeedbackOut": {
+        "properties": {
+          "based_on": {
+            "title": "Based On",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "mental": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MentalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "enum": [
+              "rule",
+              "llm"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "technical": {
+            "$ref": "#/components/schemas/TechnicalOut"
+          }
+        },
+        "required": [
+          "technical",
+          "mental",
+          "source",
+          "based_on",
+          "created_at"
+        ],
+        "title": "FeedbackOut",
+        "type": "object"
+      },
       "GenerateIn": {
         "properties": {
           "conditions": {
@@ -1354,6 +1433,561 @@
         "title": "LivePlaceOut",
         "type": "object"
       },
+      "LogDrillIn": {
+        "properties": {
+          "actual_seconds": {
+            "anyOf": [
+              {
+                "maximum": 21600.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Seconds"
+          },
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "drill_id": {
+            "format": "uuid",
+            "title": "Drill Id",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "warmup",
+              "main",
+              "cooldown"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "planned_minutes": {
+            "maximum": 180.0,
+            "minimum": 1.0,
+            "title": "Planned Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "drill_id",
+          "phase",
+          "planned_minutes",
+          "completed"
+        ],
+        "title": "LogDrillIn",
+        "type": "object"
+      },
+      "LogDrillOut": {
+        "properties": {
+          "actual_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Seconds"
+          },
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "drill_id": {
+            "format": "uuid",
+            "title": "Drill Id",
+            "type": "string"
+          },
+          "drill_name": {
+            "title": "Drill Name",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "warmup",
+              "main",
+              "cooldown"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "planned_minutes": {
+            "title": "Planned Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "drill_id",
+          "drill_name",
+          "phase",
+          "planned_minutes",
+          "actual_seconds",
+          "completed"
+        ],
+        "title": "LogDrillOut",
+        "type": "object"
+      },
+      "LogIn": {
+        "properties": {
+          "client_key": {
+            "pattern": "^[A-Za-z0-9_-]{8,64}$",
+            "title": "Client Key",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "drills": {
+            "items": {
+              "$ref": "#/components/schemas/LogDrillIn"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Drills",
+            "type": "array"
+          },
+          "duration_seconds": {
+            "maximum": 21600.0,
+            "minimum": 0.0,
+            "title": "Duration Seconds",
+            "type": "integer"
+          },
+          "ended_at": {
+            "format": "date-time",
+            "title": "Ended At",
+            "type": "string"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus"
+          },
+          "reflection": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reflection"
+          },
+          "rpe": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpe"
+          },
+          "schedule_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Id"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "tension": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tension"
+          }
+        },
+        "required": [
+          "session_id",
+          "started_at",
+          "ended_at",
+          "duration_seconds",
+          "client_key",
+          "drills"
+        ],
+        "title": "LogIn",
+        "type": "object"
+      },
+      "LogListItem": {
+        "properties": {
+          "completed_count": {
+            "title": "Completed Count",
+            "type": "integer"
+          },
+          "drill_count": {
+            "title": "Drill Count",
+            "type": "integer"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "has_feedback": {
+            "title": "Has Feedback",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "session_title": {
+            "title": "Session Title",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "session_title",
+          "team_name",
+          "started_at",
+          "duration_seconds",
+          "drill_count",
+          "completed_count",
+          "has_feedback"
+        ],
+        "title": "LogListItem",
+        "type": "object"
+      },
+      "LogOut": {
+        "properties": {
+          "attendance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attendance"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "drills": {
+            "items": {
+              "$ref": "#/components/schemas/LogDrillOut"
+            },
+            "title": "Drills",
+            "type": "array"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedbackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_completed": {
+            "title": "Is Completed",
+            "type": "boolean"
+          },
+          "reflection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reflection"
+          },
+          "rpe": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpe"
+          },
+          "schedule_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Id"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "session_title": {
+            "title": "Session Title",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
+          },
+          "tension": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tension"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "session_title",
+          "team_id",
+          "team_name",
+          "schedule_id",
+          "started_at",
+          "ended_at",
+          "duration_seconds",
+          "is_completed",
+          "focus",
+          "confidence",
+          "tension",
+          "rpe",
+          "reflection",
+          "drills",
+          "attendance",
+          "feedback"
+        ],
+        "title": "LogOut",
+        "type": "object"
+      },
+      "LogPatch": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus"
+          },
+          "reflection": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reflection"
+          },
+          "rpe": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpe"
+          },
+          "tension": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tension"
+          }
+        },
+        "title": "LogPatch",
+        "type": "object"
+      },
       "MeOut": {
         "properties": {
           "email": {
@@ -1604,6 +2238,64 @@
           }
         },
         "title": "MemberPatch",
+        "type": "object"
+      },
+      "MentalOut": {
+        "properties": {
+          "encouragement": {
+            "title": "Encouragement",
+            "type": "string"
+          },
+          "routines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Routines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "encouragement",
+          "routines"
+        ],
+        "title": "MentalOut",
+        "type": "object"
+      },
+      "MentalPoint": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "focus",
+          "confidence"
+        ],
+        "title": "MentalPoint",
         "type": "object"
       },
       "MyProfileOut": {
@@ -1936,6 +2628,41 @@
           "minutes"
         ],
         "title": "PlanItemOut",
+        "type": "object"
+      },
+      "PlaylistItemOut": {
+        "properties": {
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "video_id": {
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video_id",
+          "title",
+          "position",
+          "thumbnail_url"
+        ],
+        "title": "PlaylistItemOut",
         "type": "object"
       },
       "PreviewOut": {
@@ -2305,6 +3032,74 @@
           "title"
         ],
         "title": "RenameIn",
+        "type": "object"
+      },
+      "ResolveOut": {
+        "properties": {
+          "embed_url": {
+            "title": "Embed Url",
+            "type": "string"
+          },
+          "item_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Count"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "playlist"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "start_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Seconds"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "youtube_id": {
+            "title": "Youtube Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "youtube_id",
+          "start_seconds",
+          "title",
+          "thumbnail_url",
+          "item_count",
+          "embed_url"
+        ],
+        "title": "ResolveOut",
         "type": "object"
       },
       "RsvpIn": {
@@ -3204,6 +3999,85 @@
         "title": "SessionSummary",
         "type": "object"
       },
+      "StatsOut": {
+        "properties": {
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaShare"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "bars": {
+            "items": {
+              "$ref": "#/components/schemas/Bar"
+            },
+            "title": "Bars",
+            "type": "array"
+          },
+          "log_count": {
+            "title": "Log Count",
+            "type": "integer"
+          },
+          "mental": {
+            "items": {
+              "$ref": "#/components/schemas/MentalPoint"
+            },
+            "title": "Mental",
+            "type": "array"
+          },
+          "period": {
+            "enum": [
+              "week",
+              "month",
+              "all"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "previous_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Minutes"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "total_minutes": {
+            "title": "Total Minutes",
+            "type": "integer"
+          },
+          "video_count": {
+            "title": "Video Count",
+            "type": "integer"
+          },
+          "weak_hand_minutes": {
+            "title": "Weak Hand Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "period",
+          "total_minutes",
+          "sessions",
+          "previous_minutes",
+          "bars",
+          "areas",
+          "weak_hand_minutes",
+          "mental",
+          "log_count",
+          "video_count"
+        ],
+        "title": "StatsOut",
+        "type": "object"
+      },
       "TeamIn": {
         "properties": {
           "affiliation": {
@@ -3570,6 +4444,47 @@
         "title": "TeamPatch",
         "type": "object"
       },
+      "TechnicalOut": {
+        "properties": {
+          "improvements": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Improvements",
+            "type": "array"
+          },
+          "next_skill": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Skill"
+          },
+          "next_suggestion": {
+            "title": "Next Suggestion",
+            "type": "string"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Strengths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "strengths",
+          "improvements",
+          "next_skill",
+          "next_suggestion"
+        ],
+        "title": "TechnicalOut",
+        "type": "object"
+      },
       "ThemeOut": {
         "properties": {
           "description": {
@@ -3669,6 +4584,220 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VideoDetail": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "embed_url": {
+            "title": "Embed Url",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_mine": {
+            "title": "Is Mine",
+            "type": "boolean"
+          },
+          "item_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Count"
+          },
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlaylistItemOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "playlist"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "log_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Id"
+          },
+          "memo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memo"
+          },
+          "owner_id": {
+            "format": "uuid",
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "recorded_on": {
+            "format": "date",
+            "title": "Recorded On",
+            "type": "string"
+          },
+          "schedule_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Id"
+          },
+          "schedule_start_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Start At"
+          },
+          "schedule_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Title"
+          },
+          "start_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Seconds"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "uploader_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploader Display Name"
+          },
+          "visibility": {
+            "enum": [
+              "team",
+              "private"
+            ],
+            "title": "Visibility",
+            "type": "string"
+          },
+          "watch_url": {
+            "title": "Watch Url",
+            "type": "string"
+          },
+          "youtube_id": {
+            "title": "Youtube Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "youtube_id",
+          "title",
+          "thumbnail_url",
+          "start_seconds",
+          "item_count",
+          "recorded_on",
+          "team_id",
+          "schedule_id",
+          "log_id",
+          "visibility",
+          "memo",
+          "created_at",
+          "owner_id",
+          "is_mine",
+          "uploader_display_name",
+          "schedule_title",
+          "schedule_start_at",
+          "embed_url",
+          "watch_url",
+          "items"
+        ],
+        "title": "VideoDetail",
+        "type": "object"
+      },
       "VideoIn": {
         "properties": {
           "log_id": {
@@ -3758,6 +4887,205 @@
           "recorded_on"
         ],
         "title": "VideoIn",
+        "type": "object"
+      },
+      "VideoOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "embed_url": {
+            "title": "Embed Url",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_mine": {
+            "title": "Is Mine",
+            "type": "boolean"
+          },
+          "item_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Count"
+          },
+          "kind": {
+            "enum": [
+              "video",
+              "playlist"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "log_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Id"
+          },
+          "memo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memo"
+          },
+          "owner_id": {
+            "format": "uuid",
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "recorded_on": {
+            "format": "date",
+            "title": "Recorded On",
+            "type": "string"
+          },
+          "schedule_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Id"
+          },
+          "schedule_start_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Start At"
+          },
+          "schedule_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Title"
+          },
+          "start_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Seconds"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "uploader_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploader Display Name"
+          },
+          "visibility": {
+            "enum": [
+              "team",
+              "private"
+            ],
+            "title": "Visibility",
+            "type": "string"
+          },
+          "watch_url": {
+            "title": "Watch Url",
+            "type": "string"
+          },
+          "youtube_id": {
+            "title": "Youtube Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "youtube_id",
+          "title",
+          "thumbnail_url",
+          "start_seconds",
+          "item_count",
+          "recorded_on",
+          "team_id",
+          "schedule_id",
+          "log_id",
+          "visibility",
+          "memo",
+          "created_at",
+          "owner_id",
+          "is_mine",
+          "uploader_display_name",
+          "schedule_title",
+          "schedule_start_at",
+          "embed_url",
+          "watch_url"
+        ],
+        "title": "VideoOut",
         "type": "object"
       },
       "VideoPatch": {
@@ -4149,6 +5477,296 @@
         "summary": "Preview Invite",
         "tags": [
           "teams"
+        ]
+      }
+    },
+    "/logs": {
+      "get": {
+        "operationId": "list_logs_logs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LogListItem"
+                  },
+                  "title": "Response List Logs Logs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Logs",
+        "tags": [
+          "logs"
+        ]
+      },
+      "post": {
+        "operationId": "create_log_logs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Log",
+        "tags": [
+          "logs"
+        ]
+      }
+    },
+    "/logs/{log_id}": {
+      "delete": {
+        "operationId": "delete_log_logs__log_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "log_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Log Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Log",
+        "tags": [
+          "logs"
+        ]
+      },
+      "get": {
+        "operationId": "read_log_logs__log_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "log_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Log Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Log",
+        "tags": [
+          "logs"
+        ]
+      },
+      "patch": {
+        "operationId": "update_log_logs__log_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "log_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Log Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Log",
+        "tags": [
+          "logs"
+        ]
+      }
+    },
+    "/logs/{log_id}/feedback": {
+      "post": {
+        "description": "Feedback from this record and up to 5 earlier ones. The LLM writes it when it is set up\nand its answer passes the checks; otherwise the rules do. Made again on each call.",
+        "operationId": "make_feedback_logs__log_id__feedback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "log_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Log Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Make Feedback",
+        "tags": [
+          "logs"
         ]
       }
     },
@@ -5446,6 +7064,59 @@
         ]
       }
     },
+    "/stats": {
+      "get": {
+        "operationId": "stats_stats_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "week",
+              "enum": [
+                "week",
+                "month",
+                "all"
+              ],
+              "title": "Period",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stats",
+        "tags": [
+          "logs"
+        ]
+      }
+    },
     "/teams": {
       "get": {
         "description": "Teams I belong to (pending ones included), for the scope switcher.",
@@ -6045,8 +7716,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/VideoOut"
                   },
                   "title": "Response List Videos Videos Get",
                   "type": "array"
@@ -6093,9 +7763,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Add Video Videos Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/VideoOut"
                 }
               }
             },
@@ -6142,9 +7810,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Resolve Link Videos Resolve Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ResolveOut"
                 }
               }
             },
@@ -6232,9 +7898,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Read Video Videos  Video Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/VideoDetail"
                 }
               }
             },
@@ -6290,9 +7954,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Update Video Videos  Video Id  Patch",
-                  "type": "object"
+                  "$ref": "#/components/schemas/VideoOut"
                 }
               }
             },
