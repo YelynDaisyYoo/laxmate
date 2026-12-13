@@ -8,7 +8,9 @@ import { Providers } from "./providers";
 export const metadata: Metadata = {
   title: { default: "LaxMate", template: "%s · LaxMate" },
   description: "Your passion deserves proper training. 식시즈 라크로스 팀 훈련 설계·기록",
-  icons: { icon: "/brand/laxmate-icon-dark.svg" },
+  icons: { icon: "/brand/laxmate-icon-dark.svg", apple: "/apple-touch-icon.png" },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "LaxMate", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
