@@ -3,6 +3,7 @@
 from typing import Literal
 
 from app.engine.types import (
+    AREAS,
     Conditions,
     ContactLevel,
     Difficulty,
@@ -15,6 +16,7 @@ WARMUP_SKILL = "워밍업"
 COOLDOWN_SKILL = "쿨다운"
 MIN_DRILL_MINUTES = 2
 MAX_TARGET_SKILLS = 3
+MAX_FOCUS_AREAS = 2
 
 # Share of total time per phase; main gets the rest.
 PHASE_RATIO = {"warmup": 0.15, "cooldown": 0.10}
@@ -38,6 +40,7 @@ ExclusionReason = Literal[
     "space",
     "difficulty",
     "contact",
+    "hand",
 ]
 
 
@@ -67,9 +70,20 @@ def check_drill(drill: EngineDrill, c: Conditions) -> ExclusionReason | None:
         return "space"
     if DIFFICULTY_RANK[drill.difficulty] > DIFFICULTY_RANK[c.experience]:
         return "difficulty"
-    if CONTACT_RANK[drill.contact_level] > CONTACT_RANK[MAX_CONTACT[c.gender_mode]]:
+    if CONTACT_RANK[drill.contact_level] > CONTACT_RANK[allowed_contact(c)]:
         return "contact"
+    # Hand variants: the dominant hand's version always; the other hand's only when asked.
+    if drill.hand is not None and drill.hand != c.dominant_hand and not c.include_weak_hand:
+        return "hand"
     return None
+
+
+def allowed_contact(c: Conditions) -> ContactLevel:
+    """The lower of the league rule and what the form asked for."""
+    rule = MAX_CONTACT[c.gender_mode]
+    if c.max_contact is None:
+        return rule
+    return rule if CONTACT_RANK[rule] <= CONTACT_RANK[c.max_contact] else c.max_contact
 
 
 def filter_drills(drills: list[EngineDrill], c: Conditions) -> list[EngineDrill]:
@@ -101,6 +115,10 @@ def validate_conditions(c: Conditions) -> list[str]:
         c.target_skills
     ):
         errors.append(f"집중할 기술은 {MAX_TARGET_SKILLS}개까지 선택할 수 있어요.")
+    if len(c.focus_areas) > MAX_FOCUS_AREAS or len(set(c.focus_areas)) != len(c.focus_areas):
+        errors.append(f"집중 영역은 {MAX_FOCUS_AREAS}개까지 선택할 수 있어요.")
+    if any(a not in AREAS for a in c.focus_areas):
+        errors.append("모르는 집중 영역이 있어요.")
     if c.session_type == "individual" and c.gender_mode == "mixed":
         errors.append("개인 훈련은 혼성으로 선택할 수 없어요.")
     return errors

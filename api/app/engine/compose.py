@@ -78,8 +78,12 @@ def _rank_pool(
     level = difficulty_rank(c.experience)
     keyed = []
     for d in pool:
-        # Drills that cover more target skills go first in main.
-        target = -sum(1 for s in c.target_skills if s in d.skills) if phase == "main" else 0
+        # In main, drills in a focus area go first, then those covering more target skills.
+        target = 0
+        if phase == "main":
+            target = -sum(1 for s in c.target_skills if s in d.skills)
+            if d.area is not None and d.area in c.focus_areas:
+                target -= 10
         gap = abs(difficulty_rank(d.difficulty) - level)
         keyed.append((target, gap, random(), d))
     keyed.sort(key=lambda k: (k[0], k[1], k[2]))
@@ -116,6 +120,37 @@ def fill_phase(
     if phase == "main" and budget >= 20 and len(items) < 2:
         shortage = True
     return items, shortage
+
+
+def ensure_weak_hand(
+    items: list[PlanItem],
+    ranked: list[EngineDrill],
+    c: Conditions,
+    used: set[str],
+    drills: list[EngineDrill],
+) -> list[PlanItem]:
+    """With 약한 손 포함 on, main holds at least one weak-hand drill when one fits.
+
+    The last-ranked main drill gives its slot (and minutes) to the best weak-hand drill.
+    """
+    by_id = {d.id: d for d in drills}
+    if any(by_id.get(it.drill_id) and by_id[it.drill_id].hand == c.weak_hand for it in items):
+        return items
+    if not items:
+        return items
+    out = items[-1]
+    out_family = by_id[out.drill_id].family_key if out.drill_id in by_id else out.drill_id
+    for d in ranked:
+        if d.hand != c.weak_hand or d.id == out.drill_id:
+            continue
+        # The outgoing drill frees its own family; any other family already in use stays out.
+        if d.id in used or (d.family_key in used and d.family_key != out_family):
+            continue
+        used.discard(out.drill_id)
+        used.add(d.id)
+        used.add(d.family_key)
+        return [*items[:-1], PlanItem(drill_id=d.id, phase="main", minutes=out.minutes)]
+    return items
 
 
 _CONTACT_ORDER = {"none": 0, "limited": 1, "full": 2}
@@ -171,6 +206,8 @@ def compose_session(
             raise NoCandidatesError()
         if short and phase not in shortage:
             shortage.append(phase)
+        if phase == "main" and c.include_weak_hand:
+            items = ensure_weak_hand(items, ranked, c, used, drills)
         by_phase[phase] = order_progression(items, drills) if phase == "main" else items
 
     def pool_ids(phase: Phase) -> list[str]:

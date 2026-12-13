@@ -1,6 +1,41 @@
 {
   "components": {
     "schemas": {
+      "AlternativesIn": {
+        "properties": {
+          "conditions": {
+            "$ref": "#/components/schemas/ConditionsIn"
+          },
+          "count": {
+            "default": 3,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedItemIn"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "conditions",
+          "items",
+          "index"
+        ],
+        "title": "AlternativesIn",
+        "type": "object"
+      },
       "CodeIn": {
         "properties": {
           "code": {
@@ -35,6 +70,15 @@
             "title": "Balls Available",
             "type": "integer"
           },
+          "dominant_hand": {
+            "default": "right",
+            "enum": [
+              "right",
+              "left"
+            ],
+            "title": "Dominant Hand",
+            "type": "string"
+          },
           "experience": {
             "enum": [
               "beginner",
@@ -43,6 +87,26 @@
             ],
             "title": "Experience",
             "type": "string"
+          },
+          "focus_areas": {
+            "items": {
+              "enum": [
+                "fundamentals",
+                "offense",
+                "defense",
+                "agility",
+                "clear",
+                "ride",
+                "goalie",
+                "game",
+                "warmup_recovery",
+                "draw_faceoff"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Focus Areas",
+            "type": "array"
           },
           "format": {
             "default": "sixes",
@@ -69,6 +133,27 @@
           "has_goalie": {
             "title": "Has Goalie",
             "type": "boolean"
+          },
+          "include_weak_hand": {
+            "default": false,
+            "title": "Include Weak Hand",
+            "type": "boolean"
+          },
+          "max_contact": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "limited",
+                  "full"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Contact"
           },
           "player_count": {
             "title": "Player Count",
@@ -311,6 +396,541 @@
         "title": "CreatedTeamOut",
         "type": "object"
       },
+      "DrillCard": {
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fundamentals",
+                  "offense",
+                  "defense",
+                  "agility",
+                  "clear",
+                  "ride",
+                  "goalie",
+                  "game",
+                  "warmup_recovery",
+                  "draw_faceoff"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "base_drill_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Drill Id"
+          },
+          "contact_level": {
+            "enum": [
+              "none",
+              "limited",
+              "full"
+            ],
+            "title": "Contact Level",
+            "type": "string"
+          },
+          "default_minutes": {
+            "title": "Default Minutes",
+            "type": "integer"
+          },
+          "gender_scope": {
+            "enum": [
+              "common",
+              "men",
+              "women"
+            ],
+            "title": "Gender Scope",
+            "type": "string"
+          },
+          "hand": {
+            "anyOf": [
+              {
+                "enum": [
+                  "right",
+                  "left"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hand"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "max_players": {
+            "title": "Max Players",
+            "type": "integer"
+          },
+          "min_players": {
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "requires_goalie": {
+            "title": "Requires Goalie",
+            "type": "boolean"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "space_required": {
+            "enum": [
+              "small",
+              "half",
+              "full"
+            ],
+            "title": "Space Required",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "easy",
+              "standard",
+              "hard"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "purpose",
+          "area",
+          "level",
+          "stage",
+          "hand",
+          "base_drill_id",
+          "min_players",
+          "max_players",
+          "default_minutes",
+          "contact_level",
+          "requires_goalie",
+          "space_required",
+          "gender_scope",
+          "skills",
+          "saved"
+        ],
+        "title": "DrillCard",
+        "type": "object"
+      },
+      "DrillDetail": {
+        "properties": {
+          "animation": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animation"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fundamentals",
+                  "offense",
+                  "defense",
+                  "agility",
+                  "clear",
+                  "ride",
+                  "goalie",
+                  "game",
+                  "warmup_recovery",
+                  "draw_faceoff"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "balls_required": {
+            "title": "Balls Required",
+            "type": "integer"
+          },
+          "base_drill_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Drill Id"
+          },
+          "cautions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cautions"
+          },
+          "coaching_points": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Coaching Points",
+            "type": "array"
+          },
+          "common_mistakes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Common Mistakes",
+            "type": "array"
+          },
+          "contact_level": {
+            "enum": [
+              "none",
+              "limited",
+              "full"
+            ],
+            "title": "Contact Level",
+            "type": "string"
+          },
+          "default_minutes": {
+            "title": "Default Minutes",
+            "type": "integer"
+          },
+          "easier": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedDrill"
+            },
+            "title": "Easier",
+            "type": "array"
+          },
+          "equipment": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Equipment",
+            "type": "array"
+          },
+          "family": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyMember"
+            },
+            "title": "Family",
+            "type": "array"
+          },
+          "gender_scope": {
+            "enum": [
+              "common",
+              "men",
+              "women"
+            ],
+            "title": "Gender Scope",
+            "type": "string"
+          },
+          "goals_required": {
+            "title": "Goals Required",
+            "type": "integer"
+          },
+          "hand": {
+            "anyOf": [
+              {
+                "enum": [
+                  "right",
+                  "left"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hand"
+          },
+          "harder": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedDrill"
+            },
+            "title": "Harder",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "max_players": {
+            "title": "Max Players",
+            "type": "integer"
+          },
+          "min_players": {
+            "title": "Min Players",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "related": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedDrill"
+            },
+            "title": "Related",
+            "type": "array"
+          },
+          "related_kind": {
+            "enum": [
+              "pairs_with",
+              "same_area"
+            ],
+            "title": "Related Kind",
+            "type": "string"
+          },
+          "requires_goalie": {
+            "title": "Requires Goalie",
+            "type": "boolean"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          },
+          "setup": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setup"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "space_required": {
+            "enum": [
+              "small",
+              "half",
+              "full"
+            ],
+            "title": "Space Required",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "easy",
+              "standard",
+              "hard"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "themes": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeOut"
+            },
+            "title": "Themes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "purpose",
+          "area",
+          "level",
+          "stage",
+          "hand",
+          "base_drill_id",
+          "min_players",
+          "max_players",
+          "default_minutes",
+          "contact_level",
+          "requires_goalie",
+          "space_required",
+          "gender_scope",
+          "skills",
+          "saved",
+          "setup",
+          "steps",
+          "coaching_points",
+          "common_mistakes",
+          "cautions",
+          "equipment",
+          "goals_required",
+          "balls_required",
+          "animation",
+          "family",
+          "easier",
+          "harder",
+          "related",
+          "related_kind",
+          "themes"
+        ],
+        "title": "DrillDetail",
+        "type": "object"
+      },
+      "FamilyMember": {
+        "properties": {
+          "hand": {
+            "anyOf": [
+              {
+                "enum": [
+                  "right",
+                  "left"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hand"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "easy",
+              "standard",
+              "hard"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "stage",
+          "hand"
+        ],
+        "title": "FamilyMember",
+        "type": "object"
+      },
       "GenerateIn": {
         "properties": {
           "conditions": {
@@ -513,6 +1133,54 @@
           "url"
         ],
         "title": "LinkIn",
+        "type": "object"
+      },
+      "LinkedDrill": {
+        "properties": {
+          "default_minutes": {
+            "title": "Default Minutes",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "purpose",
+          "default_minutes",
+          "level"
+        ],
+        "title": "LinkedDrill",
         "type": "object"
       },
       "LiveLookupOut": {
@@ -1546,6 +2214,55 @@
         "title": "ProfileIn",
         "type": "object"
       },
+      "RebuildIn": {
+        "properties": {
+          "conditions": {
+            "$ref": "#/components/schemas/ConditionsIn"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedItemIn"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          }
+        },
+        "required": [
+          "conditions",
+          "items"
+        ],
+        "title": "RebuildIn",
+        "type": "object"
+      },
+      "RebuildOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RebuildOut",
+        "type": "object"
+      },
       "RegenerateIn": {
         "properties": {
           "phase": {
@@ -1573,6 +2290,21 @@
           "phase"
         ],
         "title": "RegenerateIn",
+        "type": "object"
+      },
+      "RenameIn": {
+        "properties": {
+          "title": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "RenameIn",
         "type": "object"
       },
       "RsvpIn": {
@@ -1790,6 +2522,67 @@
           "minutes"
         ],
         "title": "SavedItemIn",
+        "type": "object"
+      },
+      "SavedItemOut": {
+        "properties": {
+          "coaching_point": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coaching Point"
+          },
+          "drill_id": {
+            "format": "uuid",
+            "title": "Drill Id",
+            "type": "string"
+          },
+          "drill_name": {
+            "title": "Drill Name",
+            "type": "string"
+          },
+          "is_locked": {
+            "title": "Is Locked",
+            "type": "boolean"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "phase": {
+            "enum": [
+              "warmup",
+              "main",
+              "cooldown"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "generated",
+              "picked",
+              "swapped"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "drill_id",
+          "drill_name",
+          "phase",
+          "minutes",
+          "coaching_point",
+          "is_locked",
+          "source"
+        ],
+        "title": "SavedItemOut",
         "type": "object"
       },
       "ScheduleIn": {
@@ -2031,6 +2824,17 @@
             ],
             "title": "Session Id"
           },
+          "session_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Title"
+          },
           "start_at": {
             "format": "date-time",
             "title": "Start At",
@@ -2210,6 +3014,194 @@
           }
         },
         "title": "SchedulePatch",
+        "type": "object"
+      },
+      "ScheduleRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "start_at"
+        ],
+        "title": "ScheduleRef",
+        "type": "object"
+      },
+      "SessionOut": {
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/ConditionsIn"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "generated_by": {
+            "enum": [
+              "rule",
+              "rule_llm"
+            ],
+            "title": "Generated By",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "user_id",
+          "team_id",
+          "team_name",
+          "can_edit",
+          "generated_by",
+          "conditions",
+          "items",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "SessionSummary": {
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "drill_count": {
+            "title": "Drill Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "player_count": {
+            "title": "Player Count",
+            "type": "integer"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total_minutes": {
+            "title": "Total Minutes",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "team_id",
+          "total_minutes",
+          "player_count",
+          "drill_count",
+          "can_edit",
+          "updated_at",
+          "next_schedule",
+          "last_schedule"
+        ],
+        "title": "SessionSummary",
         "type": "object"
       },
       "TeamIn": {
@@ -2578,6 +3570,65 @@
         "title": "TeamPatch",
         "type": "object"
       },
+      "ThemeOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/ThemeSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "sources"
+        ],
+        "title": "ThemeOut",
+        "type": "object"
+      },
+      "ThemeSource": {
+        "properties": {
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "org": {
+            "title": "Org",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "org",
+          "title",
+          "url"
+        ],
+        "title": "ThemeSource",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -2795,30 +3846,78 @@
   "paths": {
     "/drills": {
       "get": {
-        "description": "First end-to-end path: browser token -> API -> Postgres (with RLS) -> JSON.\n\nThe response shape is the v1 `drills` table as-is. It becomes a typed model when the\nv2 drill content model lands (step B2).",
+        "description": "Every reviewed drill (RLS hides the rest), base drills first, then by name.",
         "operationId": "list_drills_drills_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DrillCard"
+                  },
+                  "title": "Response List Drills Drills Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Drills",
+        "tags": [
+          "drills"
+        ]
+      }
+    },
+    "/drills/saved": {
+      "get": {
+        "operationId": "saved_ids_drills_saved_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "title": "Response Saved Ids Drills Saved Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Saved Ids",
+        "tags": [
+          "drills"
+        ]
+      }
+    },
+    "/drills/{drill_id}": {
+      "get": {
+        "operationId": "read_drill_drills__drill_id__get",
         "parameters": [
           {
-            "in": "query",
-            "name": "limit",
-            "required": false,
+            "in": "path",
+            "name": "drill_id",
+            "required": true,
             "schema": {
-              "default": 50,
-              "maximum": 200,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "offset",
-            "required": false,
-            "schema": {
-              "default": 0,
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
+              "format": "uuid",
+              "title": "Drill Id",
+              "type": "string"
             }
           }
         ],
@@ -2827,12 +3926,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "additionalProperties": true,
-                    "type": "object"
-                  },
-                  "title": "Response List Drills Drills Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/DrillDetail"
                 }
               }
             },
@@ -2854,7 +3948,87 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "List Drills",
+        "summary": "Read Drill",
+        "tags": [
+          "drills"
+        ]
+      }
+    },
+    "/drills/{drill_id}/save": {
+      "delete": {
+        "operationId": "unsave_drill_drills__drill_id__save_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "drill_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Drill Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unsave Drill",
+        "tags": [
+          "drills"
+        ]
+      },
+      "put": {
+        "operationId": "save_drill_drills__drill_id__save_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "drill_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Drill Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Drill",
         "tags": [
           "drills"
         ]
@@ -3762,6 +4936,64 @@
       }
     },
     "/sessions": {
+      "get": {
+        "description": "Without team_id: my personal sessions. With it: that team's saved sessions.",
+        "operationId": "list_sessions_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "team_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Team Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionSummary"
+                  },
+                  "title": "Response List Sessions Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Sessions",
+        "tags": [
+          "sessions"
+        ]
+      },
       "post": {
         "operationId": "save_session_sessions_post",
         "requestBody": {
@@ -3779,9 +5011,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Save Session Sessions Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SessionOut"
                 }
               }
             },
@@ -3804,6 +5034,58 @@
           }
         ],
         "summary": "Save Session",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/sessions/alternatives": {
+      "post": {
+        "description": "비슷한 드릴로 교체: drills that fit the same conditions and slot, most similar first.",
+        "operationId": "alternatives_sessions_alternatives_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlternativesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "title": "Response Alternatives Sessions Alternatives Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Alternatives",
         "tags": [
           "sessions"
         ]
@@ -3856,7 +5138,93 @@
         ]
       }
     },
+    "/sessions/rebuild": {
+      "post": {
+        "description": "나머지 다시 만들기 on a draft: every phase is rebuilt around its locked drills.\n\nNothing is saved; the app keeps editing the result and saves it when the user does.",
+        "operationId": "rebuild_draft_sessions_rebuild_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RebuildIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebuildOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Rebuild Draft",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/sessions/{session_id}": {
+      "delete": {
+        "operationId": "delete_session_sessions__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Session",
+        "tags": [
+          "sessions"
+        ]
+      },
       "get": {
         "operationId": "read_session_sessions__session_id__get",
         "parameters": [
@@ -3876,9 +5244,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Read Session Sessions  Session Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SessionOut"
                 }
               }
             },
@@ -3901,6 +5267,62 @@
           }
         ],
         "summary": "Read Session",
+        "tags": [
+          "sessions"
+        ]
+      },
+      "patch": {
+        "operationId": "rename_session_sessions__session_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Rename Session",
         "tags": [
           "sessions"
         ]
@@ -3937,9 +5359,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Replace Items Sessions  Session Id  Items Put",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SessionOut"
                 }
               }
             },
@@ -3998,9 +5418,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Regenerate Sessions  Session Id  Regenerate Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SessionOut"
                 }
               }
             },

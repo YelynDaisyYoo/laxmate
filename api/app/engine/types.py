@@ -12,6 +12,31 @@ SessionType = Literal["individual", "team"]
 SpaceSize = Literal["small", "half", "full"]
 Phase = Literal["warmup", "main", "cooldown"]
 Format = Literal["sixes", "field"]
+Hand = Literal["right", "left"]
+Area = Literal[
+    "fundamentals",
+    "offense",
+    "defense",
+    "agility",
+    "clear",
+    "ride",
+    "goalie",
+    "game",
+    "warmup_recovery",
+    "draw_faceoff",
+]
+AREAS: tuple[Area, ...] = (
+    "fundamentals",
+    "offense",
+    "defense",
+    "agility",
+    "clear",
+    "ride",
+    "goalie",
+    "game",
+    "warmup_recovery",
+    "draw_faceoff",
+)
 
 PHASES: tuple[Phase, ...] = ("warmup", "main", "cooldown")
 
@@ -36,6 +61,9 @@ class EngineDrill:
     # Variants (easy/hard/left hand) share their base drill's id here, so one session
     # never holds a drill together with its own variant.
     family: str | None = None
+    area: Area | None = None
+    # right/left for hand-specific variants; None when either hand works
+    hand: Hand | None = None
 
     @property
     def family_key(self) -> str:
@@ -57,6 +85,16 @@ class Conditions:
     experience: Difficulty
     target_skills: tuple[str, ...] = ()
     format: Format = "sixes"
+    # v2 form: up to two drill areas to focus on, the most contact wanted (never above the
+    # league's rule), and whether to add weak-hand drills for the player's dominant hand.
+    focus_areas: tuple[Area, ...] = ()
+    max_contact: ContactLevel | None = None
+    include_weak_hand: bool = False
+    dominant_hand: Hand = "right"
+
+    @property
+    def weak_hand(self) -> Hand:
+        return "left" if self.dominant_hand == "right" else "right"
 
 
 @dataclass

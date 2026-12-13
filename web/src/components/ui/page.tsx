@@ -12,6 +12,7 @@ export function TaskPage({
   children,
   footer,
   action,
+  wide = false,
 }: {
   title: string;
   step?: string;
@@ -21,10 +22,12 @@ export function TaskPage({
   footer?: ReactNode;
   /** a button on the right of the header (share, more) */
   action?: ReactNode;
+  /** desktop: room for two columns */
+  wide?: boolean;
 }) {
   const Icon = backIcon === "close" ? X : ChevronLeft;
   return (
-    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col bg-background">
+    <div className={"mx-auto flex min-h-dvh flex-col bg-background " + (wide ? "max-w-5xl" : "max-w-2xl")}>
       <header className="sticky top-0 z-10 flex items-center gap-1 border-b border-border bg-card py-2.5 pr-2 pl-1">
         <Link
           href={back}

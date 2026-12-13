@@ -16,6 +16,7 @@ import { dayKey, toInputs } from "@/lib/dates";
 import { useMyProfile } from "@/lib/me";
 import { emptyScheduleForm, scheduleErrors, toScheduleBody, type Kind, type ScheduleForm } from "@/lib/schedule-form";
 import { useSaveSchedule, useSchedule } from "@/lib/schedules";
+import { useSessions } from "@/lib/sessions";
 import { useTeamScope } from "@/lib/team-scope";
 
 function fromSchedule(s: Schedule): ScheduleForm {
@@ -31,6 +32,7 @@ function fromSchedule(s: Schedule): ScheduleForm {
     deadlineDate: deadline?.date ?? "",
     deadlineTime: deadline?.time ?? "18:00",
     place: s.place_id ? { id: s.place_id, name: s.place_name ?? "장소", kakao_place_id: s.kakao_place_id } : null,
+    sessionId: s.session_id,
   };
 }
 
@@ -43,6 +45,7 @@ function Form({ existing, date }: { existing: Schedule | null; date: string }) {
   const teamId = existing ? existing.team_id : (admin?.team_id ?? null);
   const teamName = existing ? existing.team_name : (admin?.name ?? null);
   const save = useSaveSchedule(existing?.id ?? null);
+  const sessions = useSessions(teamId);
   const [f, setF] = useState<ScheduleForm>(() => {
     if (existing) return fromSchedule(existing);
     const form = emptyScheduleForm(date);
@@ -118,6 +121,29 @@ function Form({ existing, date }: { existing: Schedule | null; date: string }) {
         </div>
       </div>
 
+      {f.type === "training" ? (
+        <label className="flex flex-col gap-1.5">
+          <span className="text-label">연결할 훈련 (선택)</span>
+          <select
+            value={f.sessionId ?? ""}
+            onChange={(e) => set({ sessionId: e.target.value || null })}
+            className="h-12 rounded-md border border-input bg-card px-3 text-body"
+          >
+            <option value="">연결하지 않음</option>
+            {(sessions.data ?? []).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title} · {s.total_minutes}분 · 드릴 {s.drill_count}개
+              </option>
+            ))}
+            {f.sessionId && sessions.data && !sessions.data.some((s) => s.id === f.sessionId) ? (
+              <option value={f.sessionId}>{existing?.session_title ?? "연결된 훈련"}</option>
+            ) : null}
+          </select>
+          <span className="text-caption text-muted-foreground">
+            {teamId ? "팀원은 일정에서 이 훈련의 드릴 순서를 볼 수 있어요." : "일정에서 바로 훈련을 열 수 있어요."}
+          </span>
+        </label>
+      ) : null}
       <TextArea label="준비물·메모 (선택)" placeholder="팀원에게 알릴 내용" maxLength={500} value={f.memo} onChange={(e) => set({ memo: e.target.value })} />
 
       {teamId ? (

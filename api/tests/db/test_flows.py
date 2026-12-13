@@ -1,5 +1,6 @@
 """End-to-end flows through the real API and database (RLS, functions, triggers)."""
 
+import uuid
 from datetime import UTC, date, datetime, timedelta
 
 from tests.db.conftest import KAKAO_ID, NEWCOMER, PL, PRIVATE, VID, auth, uid, unique
@@ -339,7 +340,7 @@ def test_generate_save_lock_and_regenerate(api):
     )
     assert saved.status_code == 201, saved.text
     sid = saved.json()["id"]
-    assert saved.json()["target_skills"] == ["그라운드볼"]
+    assert saved.json()["conditions"]["target_skills"] == ["그라운드볼"]
     for seed in (1, 2, 3):
         r = api.post(
             f"/sessions/{sid}/regenerate",
@@ -385,12 +386,182 @@ def test_team_session_editable_by_admin(api):
     assert bad.status_code == 403
 
 
-def test_drills_endpoint_sees_all_300(api):
-    rows = api.get("/drills", params={"limit": 200}, headers=auth("outsider")).json()
-    rows += api.get(
-        "/drills", params={"limit": 200, "offset": 200}, headers=auth("outsider")
+V2 = {
+    **CONDITIONS,
+    "focus_areas": ["defense"],
+    "max_contact": "none",
+    "include_weak_hand": True,
+    "dominant_hand": "right",
+}
+
+
+def _draft(api, who="yerin", conditions=V2, seed=2):
+    gen = api.post(
+        "/sessions/generate",
+        json={"conditions": conditions, "seed": seed, "use_llm": False},
+        headers=auth(who),
+    )
+    assert gen.status_code == 200, gen.text
+    return [
+        {"drill_id": i["drill_id"], "phase": i["phase"], "minutes": i["minutes"]}
+        for i in gen.json()["items"]
+    ]
+
+
+def test_v2_conditions_are_used_and_kept(api):
+    drills = {r["id"]: r for r in api.get("/drills", headers=auth("yerin")).json()}
+    items = _draft(api)
+    assert all(drills[i["drill_id"]]["contact_level"] == "none" for i in items)
+    main = [drills[i["drill_id"]] for i in items if i["phase"] == "main"]
+    assert any(d["hand"] == "left" for d in main)
+    assert any(d["area"] == "defense" for d in main)
+    s = api.post(
+        "/sessions",
+        json={"title": "수비 집중", "conditions": V2, "items": items},
+        headers=auth("yerin"),
+    )
+    assert s.status_code == 201, s.text
+    out = s.json()
+    assert out["conditions"]["focus_areas"] == ["defense"]
+    assert out["conditions"]["max_contact"] == "none"
+    assert out["conditions"]["include_weak_hand"] is True
+    assert out["can_edit"] is True and out["team_name"] is None
+    r = api.post(
+        f"/sessions/{out['id']}/regenerate",
+        json={"phase": "main", "seed": 9},
+        headers=auth("yerin"),
+    )
+    assert r.status_code == 200, r.text
+    assert all(drills[i["drill_id"]]["contact_level"] == "none" for i in r.json()["items"])
+    too_many = {**V2, "focus_areas": ["defense", "offense", "clear"]}
+    bad = api.post("/sessions/generate", json={"conditions": too_many}, headers=auth("yerin"))
+    assert bad.status_code == 422
+
+
+def test_rebuild_keeps_locked_and_alternatives_fit(api):
+    items = _draft(api, seed=5)
+    main_idx = next(n for n, i in enumerate(items) if i["phase"] == "main")
+    items[main_idx]["is_locked"] = True
+    items[main_idx]["source"] = "picked"
+    r = api.post(
+        "/sessions/rebuild",
+        json={"conditions": V2, "items": items, "seed": 3},
+        headers=auth("jisu"),
+    )
+    assert r.status_code == 200, r.text
+    new = r.json()["items"]
+    kept = [i for i in new if i["is_locked"]]
+    assert len(kept) == 1 and kept[0]["drill_id"] == items[main_idx]["drill_id"]
+    assert kept[0]["source"] == "picked"
+    assert sum(i["minutes"] for i in new) == V2["total_minutes"]
+    assert all(i["drill_name"] for i in new)
+
+    alt = api.post(
+        "/sessions/alternatives",
+        json={"conditions": V2, "items": items, "index": main_idx},
+        headers=auth("jisu"),
+    )
+    assert alt.status_code == 200, alt.text
+    in_plan = {i["drill_id"] for i in items}
+    assert alt.json() and not (set(alt.json()) & in_plan)
+    out_of_range = api.post(
+        "/sessions/alternatives",
+        json={"conditions": V2, "items": items, "index": 99},
+        headers=auth("jisu"),
+    )
+    assert out_of_range.status_code == 422
+
+
+def test_list_rename_and_delete_sessions(api):
+    team = make_team(api)
+    join(api, team, "jisu")
+    items = _draft(api, who="jisu")
+    personal = api.post(
+        "/sessions", json={"title": "혼자", "conditions": V2, "items": items}, headers=auth("jisu")
     ).json()
+    team_s = api.post(
+        "/sessions",
+        json={"title": "팀", "conditions": V2, "team_id": team["id"], "items": items},
+        headers=auth("jisu"),
+    ).json()
+    mine = api.get("/sessions", headers=auth("jisu")).json()
+    assert personal["id"] in [x["id"] for x in mine]
+    assert team_s["id"] not in [x["id"] for x in mine]
+    listed = api.get("/sessions", params={"team_id": team["id"]}, headers=auth("yerin")).json()
+    row = next(x for x in listed if x["id"] == team_s["id"])
+    assert row["can_edit"] is True  # yerin is the team admin
+    assert row["drill_count"] == len(items) and row["next_schedule"] is None
+    assert (
+        api.get("/sessions", params={"team_id": team["id"]}, headers=auth("outsider")).json() == []
+    )
+
+    start = (datetime.now(UTC) + timedelta(days=2)).replace(microsecond=0)
+    sch = api.post(
+        "/schedules",
+        json={
+            "team_id": team["id"],
+            "type": "training",
+            "title": "훈련",
+            "start_at": start.isoformat(),
+            "session_id": team_s["id"],
+        },
+        headers=auth("yerin"),
+    )
+    assert sch.status_code == 201, sch.text
+    listed = api.get("/sessions", params={"team_id": team["id"]}, headers=auth("jisu")).json()
+    row = next(x for x in listed if x["id"] == team_s["id"])
+    assert row["next_schedule"]["id"] == sch.json()["id"]
+
+    r = api.patch(f"/sessions/{team_s['id']}", json={"title": "팀 수비"}, headers=auth("yerin"))
+    assert r.status_code == 200 and r.json()["title"] == "팀 수비"
+    assert api.delete(f"/sessions/{personal['id']}", headers=auth("yerin")).status_code == 404
+    assert api.delete(f"/sessions/{team_s['id']}", headers=auth("jisu")).status_code == 204
+    assert (
+        api.get(f"/schedules/{sch.json()['id']}", headers=auth("yerin")).json()["session_id"]
+        is None
+    )
+
+
+def test_drills_endpoint_sees_all_300(api):
+    rows = api.get("/drills", headers=auth("outsider")).json()
     assert len(rows) == 300
+    assert len({r["id"] for r in rows}) == 300
+    # base drills come first, variants after
+    bases = [r["base_drill_id"] is None for r in rows]
+    assert bases == sorted(bases, reverse=True)
+    assert all(r["saved"] is False for r in rows)
+
+
+def test_drill_detail_family_links_and_themes(api):
+    rows = api.get("/drills", headers=auth("yerin")).json()
+    left = next(r for r in rows if r["hand"] == "left")
+    d = api.get(f"/drills/{left['id']}", headers=auth("yerin"))
+    assert d.status_code == 200, d.text
+    d = d.json()
+    assert d["steps"] and all(isinstance(x, str) for x in d["steps"])
+    fam = {(m["stage"], m["hand"]) for m in d["family"]}
+    assert ("standard", "left") in fam and len(d["family"]) >= 2
+    assert all(m["id"] != d["id"] or m["hand"] == "left" for m in d["family"])
+    assert d["themes"] and d["themes"][0]["sources"][0]["url"].startswith("https://")
+    assert d["related_kind"] in ("pairs_with", "same_area")
+    assert all(r["id"] != d["id"] for r in d["related"])
+    hard = next(r for r in rows if r["stage"] == "hard")
+    h = api.get(f"/drills/{hard['id']}", headers=auth("yerin")).json()
+    assert {m["stage"] for m in h["family"]} >= {"standard", "hard"}
+    assert api.get(f"/drills/{uuid.uuid4()}", headers=auth("yerin")).status_code == 404
+
+
+def test_save_and_unsave_drill_is_private(api):
+    rows = api.get("/drills", headers=auth("mina")).json()
+    target = rows[5]["id"]
+    assert api.put(f"/drills/{target}/save", headers=auth("mina")).status_code == 204
+    assert api.put(f"/drills/{target}/save", headers=auth("mina")).status_code == 204  # again: ok
+    assert api.get("/drills/saved", headers=auth("mina")).json() == [target]
+    assert api.get(f"/drills/{target}", headers=auth("mina")).json()["saved"] is True
+    assert api.get(f"/drills/{target}", headers=auth("jisu")).json()["saved"] is False
+    assert api.get("/drills/saved", headers=auth("jisu")).json() == []
+    assert api.delete(f"/drills/{target}/save", headers=auth("mina")).status_code == 204
+    assert api.get("/drills/saved", headers=auth("mina")).json() == []
 
 
 # ── Profile ─────────────────────────────────────────────

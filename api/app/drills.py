@@ -13,6 +13,7 @@ select d.id::text as id, d.name, d.min_players, d.max_players, d.default_minutes
        d.requires_goalie, d.goals_required, d.balls_required, d.space_required,
        d.gender_scope::text as gender_scope, d.format::text as format, d.is_reviewed,
        coalesce(d.base_drill_id, d.id)::text as family,
+       d.area::text as area, d.hand::text as hand,
        coalesce(array_agg(s.name order by s.id) filter (where s.id is not null), '{}') as skills
 from drills d
 left join drill_skills ds on ds.drill_id = d.id
@@ -42,6 +43,8 @@ def row_to_drill(row: dict[str, Any]) -> EngineDrill:
         format=row["format"],
         is_reviewed=row["is_reviewed"],
         family=row.get("family"),
+        area=row.get("area"),
+        hand=row.get("hand"),
     )
 
 
