@@ -134,14 +134,17 @@ select as_user('00000000-0000-0000-0000-00000000000d');
 \echo -- outsider D creates a schedule for that team -> fail
 insert into schedules (user_id, team_id, type, title, start_at) values ('00000000-0000-0000-0000-00000000000d','22222222-2222-2222-2222-222222222222','training','남의 팀 일정', now());
 reset role;
--- 장소(0008): 좌표 없이 저장 가능, 위도만 있고 경도가 없으면 거절
+-- 장소(0008): 카카오 장소 ID와 검색어 없이 저장하면 거절, 주소·좌표 열은 없음
 set role authenticated;
 select as_user('00000000-0000-0000-0000-00000000000a');
-\echo -- admin A saves a team place without coordinates (1 row)
-insert into places (team_id, name, road_address, bd_mgt_sn, zip_code)
- values ('22222222-2222-2222-2222-222222222222','외대 대운동장','경기도 용인시 처인구 모현읍 외대로 81','4146125321100810000000001','17035')
- returning name, lat is null as no_coords;
-\echo -- place with latitude but no longitude -> fail
-insert into places (team_id, name, road_address, lat)
- values ('22222222-2222-2222-2222-222222222222','반쪽 좌표','경기도 용인시 처인구 모현읍 외대로 81', 37.3);
+\echo -- admin A saves a team place with kakao id and query (1 row)
+insert into places (team_id, name, kakao_place_id, search_query)
+ values ('22222222-2222-2222-2222-222222222222','외대 대운동장','123','외대 운동장')
+ returning name, kakao_place_id;
+\echo -- place without kakao id -> fail
+insert into places (team_id, name, search_query)
+ values ('22222222-2222-2222-2222-222222222222','아이디 없음','외대 운동장');
 reset role;
+\echo -- no stored address or coordinate columns (0)
+select count(*) from information_schema.columns
+ where table_name = 'places' and column_name in ('road_address','jibun_address','lat','lng');

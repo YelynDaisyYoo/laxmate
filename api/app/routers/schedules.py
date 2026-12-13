@@ -18,7 +18,7 @@ User = Annotated[CurrentUser, Depends(get_current_user)]
 SELECT = """
 select s.id, s.team_id, s.user_id, s.type, s.title, s.start_at, s.end_at, s.memo,
        s.rsvp_deadline, s.session_id,
-       p.id as place_id, p.name as place_name, p.road_address, p.lat, p.lng,
+       p.id as place_id, p.name as place_name, p.kakao_place_id,
        (select r.status from schedule_rsvps r where r.schedule_id = s.id and r.user_id = auth.uid())
          as my_rsvp,
        (select count(*) from schedule_rsvps r where r.schedule_id = s.id and r.status = 'going')
@@ -78,14 +78,14 @@ def list_schedules(
             f"{SELECT} where {where} order by s.start_at",
             {"start": start, "end": end, "team": team_id},
         ).fetchall()
-    return [with_map_url(r, "place_name") for r in rows]
+    return [with_map_url(r) for r in rows]
 
 
 def _one(conn: Any, schedule_id: UUID) -> dict[str, Any]:
     row = conn.execute(f"{SELECT} where s.id = %s", (schedule_id,)).fetchone()
     if row is None:
         raise not_found("일정")
-    return with_map_url(row, "place_name")
+    return with_map_url(row)
 
 
 @router.get("/{schedule_id}")

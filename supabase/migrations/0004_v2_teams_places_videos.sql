@@ -20,7 +20,7 @@ alter table profiles
   add column default_jersey int check (default_jersey between 1 and 99),
   add column dominant_hand  dominant_hand;
 
--- ── 2. 장소 (카카오맵 검색 결과만 저장 → 0008에서 도로명주소 API로 바뀜) ──
+-- ── 2. 장소 (0008에서 카카오 규정에 맞게 장소 ID·검색어·팀이 붙인 이름만 남김) ──
 -- 주소를 직접 입력받지 않고, 카카오 로컬 API 검색 결과에서 고른 값만 저장한다.
 create table places (
   id              uuid primary key default gen_random_uuid(),

@@ -1,4 +1,4 @@
-"""Small JSON-over-HTTPS helper for outside services (YouTube, road-address search).
+"""Small JSON-over-HTTPS helper for outside services (YouTube, Kakao Local).
 
 Uses the standard library so the API needs no extra runtime dependency. Every caller takes
 a `get_json` function, which tests replace with a fake.

@@ -1,7 +1,8 @@
-"""Training places from the road-address search (행정안전부 도로명주소 API).
+"""Training places, stored the way Kakao's Local API terms allow.
 
-Only addresses the server itself found are saved. The place name is the team's own label
-(e.g. "외대 대운동장"); the address under it always comes from the address service.
+Saved: the team's own label, the Kakao place id and the words the user searched with.
+Not saved: anything Kakao returned (address, coordinates, Kakao's place name). Screens that
+need the address call `GET /places/{id}/live`, which searches Kakao again every time.
 """
 
 import logging
@@ -9,13 +10,14 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.auth import CurrentUser, get_current_user
 from app.config import get_settings
 from app.db import user_tx
-from app.errors import db_errors
-from app.services import juso
+from app.errors import db_errors, not_found
+from app.services import kakao
 from app.services.http import ExternalServiceError, GetJson, get_json
 from app.services.maplink import with_map_url
 
@@ -23,8 +25,8 @@ log = logging.getLogger(__name__)
 router = APIRouter(prefix="/places", tags=["places"])
 User = Annotated[CurrentUser, Depends(get_current_user)]
 
-PLACE_COLUMNS = """id, team_id, owner_id, name, road_address, jibun_address, zip_code,
-                   bd_mgt_sn, lat, lng, created_at"""
+PLACE_COLUMNS = "id, team_id, owner_id, name, kakao_place_id, search_query, created_at"
+NO_STORE = {"Cache-Control": "no-store"}  # live Kakao answers are never cached
 
 
 def get_http() -> GetJson:
@@ -34,89 +36,63 @@ def get_http() -> GetJson:
 Http = Annotated[GetJson, Depends(get_http)]
 
 
-def _search_key() -> str:
-    key = get_settings().juso_search_key
+def _key() -> str:
+    key = get_settings().kakao_rest_key
     if not key:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="주소 검색을 쓸 수 없어요")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="장소 검색을 쓸 수 없어요")
     return key
 
 
-def _search(q: str, http: GetJson) -> list[juso.PlaceCandidate]:
-    try:
-        return juso.search_places(q, http, _search_key())
-    except juso.JusoError as exc:
-        if exc.is_key_problem:
-            log.error("juso search key rejected: %s", exc)
-            raise HTTPException(
-                status.HTTP_503_SERVICE_UNAVAILABLE, detail="주소 검색을 쓸 수 없어요"
-            ) from exc
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="검색어를 바꿔 보세요. 도로명과 건물번호(예: 외대로 81)로 찾으면 정확해요",
-        ) from exc
-    except ExternalServiceError as exc:
-        raise HTTPException(
-            status.HTTP_502_BAD_GATEWAY,
-            detail="주소 검색이 응답하지 않아요. 잠시 후 다시 시도해 주세요",
-        ) from exc
-
-
-def _coordinates(place: juso.PlaceCandidate, http: GetJson) -> tuple[float | None, float | None]:
-    """Coordinates are a bonus: without the key or on failure the place is still saved."""
-    key = get_settings().juso_coord_key
-    if not key:
-        return None, None
-    try:
-        found = juso.coordinates(place, http, key)
-    except (juso.JusoError, ExternalServiceError) as exc:
-        log.warning("juso coordinates unavailable: %s", exc)
-        return None, None
-    return found if found else (None, None)
+def _kakao_failed(exc: ExternalServiceError) -> HTTPException:
+    if exc.status in (401, 403):
+        log.error("kakao rest key rejected: %s", exc)
+        return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail="장소 검색을 쓸 수 없어요")
+    if exc.status == 429:
+        return HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, detail="검색이 많아요. 잠시 후 다시 시도해 주세요"
+        )
+    return HTTPException(
+        status.HTTP_502_BAD_GATEWAY,
+        detail="카카오 검색이 응답하지 않아요. 잠시 후 다시 시도해 주세요",
+    )
 
 
 @router.get("/search")
-def search(
-    user: User, http: Http, q: Annotated[str, Query(min_length=2, max_length=80)]
-) -> list[dict[str, Any]]:
-    return [c.public() for c in _search(q, http)]
+def search(user: User, http: Http, q: Annotated[str, Query(min_length=2, max_length=80)]) -> Any:
+    """Live results for the picker. Shown to the user only; nothing here is saved."""
+    try:
+        results = kakao.search(q, http, _key())
+    except ExternalServiceError as exc:
+        raise _kakao_failed(exc) from exc
+    return JSONResponse([r.public() for r in results], headers=NO_STORE)
 
 
 class PlaceIn(BaseModel):
-    query: str = Field(min_length=2, max_length=80)  # 검색할 때 쓴 말
-    bd_mgt_sn: str | None = Field(default=None, pattern=r"^[0-9]{10,30}$")
-    road_address: str = Field(min_length=5, max_length=120)
-    name: str | None = Field(default=None, max_length=30)  # 팀이 부르는 이름(선택)
+    query: str = Field(min_length=2, max_length=80)  # 사용자가 입력한 검색어
+    kakao_place_id: str = Field(pattern=r"^[0-9]{1,20}$")
+    name: str = Field(min_length=1, max_length=30)  # 팀이 직접 적는 이름
     team_id: UUID | None = None
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def save_place(body: PlaceIn, user: User, http: Http) -> dict[str, Any]:
-    chosen = juso.pick(_search(body.query, http), body.bd_mgt_sn, body.road_address)
-    if chosen is None:
+    """Saves only the id, the user's words and the team's label, after checking the id is real."""
+    query = kakao.clean_query(body.query)
+    try:
+        found = kakao.find(query, body.kakao_place_id, http, _key())
+    except ExternalServiceError as exc:
+        raise _kakao_failed(exc) from exc
+    if found is None:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="검색 결과에서 고른 주소만 저장할 수 있어요",
+            detail="검색 결과에서 고른 장소만 저장할 수 있어요",
         )
-    lat, lng = _coordinates(chosen, http)
-    name = (body.name or "").strip() or chosen.name
     with db_errors(), user_tx(user.claims) as conn:
         row = conn.execute(
-            f"""insert into places (team_id, owner_id, name, road_address, jibun_address,
-                                    zip_code, bd_mgt_sn, lat, lng)
-                values (%s, case when %s::uuid is null then auth.uid() end,
-                        %s, %s, %s, %s, %s, %s, %s)
+            f"""insert into places (team_id, owner_id, name, kakao_place_id, search_query)
+                values (%s, case when %s::uuid is null then auth.uid() end, %s, %s, %s)
                 returning {PLACE_COLUMNS}""",
-            (
-                body.team_id,
-                body.team_id,
-                name,
-                chosen.road_address,
-                chosen.jibun_address,
-                chosen.zip_code,
-                chosen.bd_mgt_sn,
-                lat,
-                lng,
-            ),
+            (body.team_id, body.team_id, body.name.strip(), body.kakao_place_id, query),
         ).fetchone()
     return with_map_url(row)
 
@@ -127,7 +103,7 @@ class PlaceRename(BaseModel):
 
 @router.patch("/{place_id}")
 def rename_place(place_id: UUID, body: PlaceRename, user: User) -> dict[str, Any]:
-    """Only the label changes. A different address means saving a new place."""
+    """Only the label changes. Another place means saving a new one."""
     with db_errors(), user_tx(user.claims) as conn:
         row = conn.execute(
             f"update places set name = %s where id = %s returning {PLACE_COLUMNS}",
@@ -152,6 +128,30 @@ def list_places(user: User, team_id: UUID | None = None) -> list[dict[str, Any]]
                 f"select {PLACE_COLUMNS} from places where owner_id = auth.uid() order by name"
             ).fetchall()
     return [with_map_url(r) for r in rows]
+
+
+@router.get("/{place_id}/live")
+def live_place(place_id: UUID, user: User, http: Http) -> Any:
+    """Address and coordinates, searched again right now. Not stored, not cached."""
+    with user_tx(user.claims) as conn:
+        row = conn.execute(
+            f"select {PLACE_COLUMNS} from places where id = %s", (place_id,)
+        ).fetchone()
+    if row is None:
+        raise not_found("장소")
+    if not row["kakao_place_id"] or not row["search_query"]:
+        return JSONResponse({"found": False}, headers=NO_STORE)
+    try:
+        live = kakao.find(row["search_query"], row["kakao_place_id"], http, _key())
+    except ExternalServiceError as exc:
+        raise _kakao_failed(exc) from exc
+    body: dict[str, Any] = {
+        "found": live is not None,
+        "map_url": kakao.place_page_url(row["kakao_place_id"]),
+    }
+    if live:
+        body.update(live.public())
+    return JSONResponse(body, headers=NO_STORE)
 
 
 @router.delete("/{place_id}", status_code=status.HTTP_204_NO_CONTENT)
