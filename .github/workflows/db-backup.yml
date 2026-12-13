@@ -46,8 +46,21 @@ jobs:
           scripts/db_backup.sh "$FILE"
           echo "FILE=$FILE" >> "$GITHUB_ENV"
 
+      # The backup account may only create objects (no read, no delete). `gcloud storage cp`
+      # reads the destination first, so upload with the JSON API instead. ifGenerationMatch=0
+      # refuses to overwrite an existing file.
       - name: Upload to Cloud Storage
-        run: gcloud storage cp "$FILE" "gs://${{ vars.BACKUP_BUCKET }}/daily/$FILE"
+        env:
+          BUCKET: ${{ vars.BACKUP_BUCKET }}
+        run: |
+          TOKEN="$(gcloud auth print-access-token)"
+          echo "::add-mask::$TOKEN"
+          curl --fail-with-body --silent --show-error -X POST \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/octet-stream" \
+            --data-binary @"$FILE" \
+            "https://storage.googleapis.com/upload/storage/v1/b/${BUCKET}/o?uploadType=media&ifGenerationMatch=0&name=daily%2F${FILE}" \
+            -o /dev/null
+          echo "uploaded gs://${BUCKET}/daily/${FILE} ($(wc -c < "$FILE") bytes)"
 
       - name: Remove the local copy
         if: always()
