@@ -26,6 +26,17 @@ update log_drills ld
 -- 훈련 드릴을 찾을 수 없는 기존 행은 남길 정보가 없으므로 지움
 delete from log_drills where drill_id is null;
 
+-- v1 훈련은 order_index를 구간마다 0부터 셌으므로 한 기록 안에서 겹칠 수 있다.
+-- 기록마다 워밍업 → 메인 → 쿨다운, 그 안에서 원래 순서로 0부터 다시 번호를 매긴다.
+update log_drills ld
+   set order_index = r.n
+  from (select log_id, session_drill_id,
+               (row_number() over (partition by log_id
+                  order by array_position(array['warmup','main','cooldown']::drill_phase[], phase),
+                           order_index, session_drill_id) - 1)::int as n
+          from log_drills) r
+ where r.log_id = ld.log_id and r.session_drill_id = ld.session_drill_id;
+
 alter table log_drills drop constraint log_drills_pkey;
 alter table log_drills drop constraint log_drills_session_drill_id_fkey;
 alter table log_drills alter column session_drill_id drop not null;
