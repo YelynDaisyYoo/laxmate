@@ -9,6 +9,7 @@ import { Attendance } from "@/components/schedule/attendance";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { TaskPage } from "@/components/ui/page";
 import { Segmented } from "@/components/ui/segmented";
+import { ShareSheet } from "@/components/ui/share-sheet";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorState, Loading } from "@/components/ui/states";
 import { ApiError } from "@/lib/api/client";
@@ -17,20 +18,8 @@ import { eventWhen, googleCalendarUrl, relativeWhen } from "@/lib/dates";
 import { placePageUrl, useLivePlace } from "@/lib/places";
 import { TYPE_LABEL, useDeleteSchedule, useRsvps, useSchedule, useSetRsvp } from "@/lib/schedules";
 import { VideoRow } from "@/components/videos/video-row";
+import type { ShareContent } from "@/lib/kakao-share";
 import { useVideos } from "@/lib/videos";
-
-async function shareText(title: string, text: string, url?: string) {
-  if (navigator.share) {
-    try {
-      await navigator.share({ title, text, url });
-      return null;
-    } catch {
-      return null;
-    }
-  }
-  await navigator.clipboard.writeText(url ? `${text}\n${url}` : text);
-  return "복사했어요. 단톡방에 붙여 넣어 주세요";
-}
 
 function PlaceLine({ s }: { s: Schedule }) {
   const live = useLivePlace(s.place_id);
@@ -118,23 +107,26 @@ function Detail({ s }: { s: Schedule }) {
   const isTeam = !!s.team_id;
   const rsvps = useRsvps(s.id, isTeam);
   const del = useDeleteSchedule(s.id);
-  const [note, setNote] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const pageUrl = typeof window === "undefined" ? undefined : window.location.href;
   const missing = (rsvps.data ?? []).filter((r) => !r.status);
 
-  async function share() {
-    const text = [`[${s.team_name ?? "LaxMate"}] ${s.title}`, eventWhen(s.start_at, s.end_at), s.place_name ? `장소: ${s.place_name}` : null]
-      .filter(Boolean)
-      .join("\n");
-    setNote(await shareText(s.title, text, pageUrl));
+  const [sharing, setSharing] = useState<ShareContent | null>(null);
+  const counts = isTeam ? ` · 참석 ${s.going_count}/${s.member_count}` : "";
+  const base = {
+    title: `[${s.team_name ?? "LaxMate"}] ${s.title}`,
+    url: pageUrl ?? "",
+    button: isTeam ? "참석 응답하기" : "일정 보기",
+  };
+
+  function share() {
+    setSharing({ ...base, description: [eventWhen(s.start_at, s.end_at), s.place_name].filter(Boolean).join(" · ") + counts });
   }
 
-  async function remind() {
+  function remind() {
     const names = missing.map((r) => r.display_name).join(", ");
     const deadline = s.rsvp_deadline ? ` (마감 ${relativeWhen(s.rsvp_deadline)})` : "";
-    const text = `${s.title} 참석 여부를 알려 주세요${deadline}\n아직 응답 안 한 분: ${names}`;
-    setNote(await shareText(s.title, text, pageUrl));
+    setSharing({ ...base, description: `참석 여부를 알려 주세요${deadline} · 아직 응답 안 한 분: ${names}` });
   }
 
   return (
@@ -197,11 +189,6 @@ function Detail({ s }: { s: Schedule }) {
         </Button>
       ) : null}
       <ScheduleVideos s={s} />
-      {note ? (
-        <p role="status" className="text-caption text-success">
-          {note}
-        </p>
-      ) : null}
 
       {s.can_edit ? (
         <div className="flex gap-2">
@@ -216,6 +203,7 @@ function Detail({ s }: { s: Schedule }) {
         </div>
       ) : null}
 
+      {sharing ? <ShareSheet open onClose={() => setSharing(null)} content={sharing} /> : null}
       <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="일정을 지울까요?">
         <p className="text-body-sm text-muted-foreground">{isTeam ? "팀원들의 참석 응답도 함께 지워져요." : "이 일정이 목록에서 사라져요."}</p>
         <Button

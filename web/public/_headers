@@ -1,0 +1,14 @@
+# Cloudflare Pages headers for the static build.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+
+# Built files have a content hash in their name and never change.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The service worker must be checked on every visit so updates reach phones.
+/sw.js
+  Cache-Control: no-cache
