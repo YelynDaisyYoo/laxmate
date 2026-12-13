@@ -1,0 +1,86 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { initialTeamForm, TeamFormFields, teamFormErrors, TeamPreviewCard, type TeamFormState } from "@/components/team/team-form";
+import { Button } from "@/components/ui/button";
+import { TaskPage } from "@/components/ui/page";
+import { ApiError, call, api } from "@/lib/api/client";
+import { squareWebp, uploadLogo } from "@/lib/logo";
+import { useMyProfile } from "@/lib/me";
+import { useTeamScope } from "@/lib/team-scope";
+import { useCreateTeam } from "@/lib/teams";
+
+function NewTeam() {
+  const router = useRouter();
+  const fromOnboarding = useSearchParams().get("from") === "onboarding";
+  const me = useMyProfile();
+  const scope = useTeamScope(me.data?.teams);
+  const create = useCreateTeam();
+  const [state, setState] = useState<TeamFormState>(() => initialTeamForm());
+  const [showErrors, setShowErrors] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (p: Partial<TeamFormState>) => setState((s) => ({ ...s, ...p }));
+
+  async function submit() {
+    setShowErrors(true);
+    setError(null);
+    if (Object.keys(teamFormErrors(state, true)).length > 0 || !state.league || !state.affiliation) return;
+    setBusy(true);
+    try {
+      const team = await create.mutateAsync({
+        name: state.name.trim(),
+        league: state.league,
+        affiliation: state.affiliation,
+        region: state.region.trim() || null,
+        description: state.description.trim() || null,
+        requires_approval: state.requiresApproval,
+        jersey: state.jersey ? Number(state.jersey) : null,
+      });
+      scope.choose(team.id);
+      let logoFailed = false;
+      if (state.logoFile) {
+        try {
+          const path = await uploadLogo(team.id, await squareWebp(state.logoFile));
+          await call(api.PATCH("/teams/{team_id}", { params: { path: { team_id: team.id } }, body: { logo_path: path } }));
+        } catch {
+          logoFailed = true; // the team exists; the logo can be added again from 팀 정보 수정
+        }
+      }
+      router.replace(`/teams/manage?id=${team.id}${logoFailed ? "&logo=failed" : ""}&created=1`);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "팀을 만들지 못했어요");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <TaskPage
+      title="팀 만들기"
+      back={fromOnboarding ? "/onboarding/team" : "/settings"}
+      backIcon="close"
+      footer={
+        <Button size="lg" className="flex-1" onClick={submit} busy={busy}>
+          팀 만들기
+        </Button>
+      }
+    >
+      <TeamFormFields state={state} set={set} showJersey showErrors={showErrors} />
+      <TeamPreviewCard state={state} />
+      {error ? (
+        <p role="alert" className="text-body-sm text-danger">
+          {error}
+        </p>
+      ) : null}
+    </TaskPage>
+  );
+}
+
+export default function NewTeamPage() {
+  return (
+    <Suspense>
+      <NewTeam />
+    </Suspense>
+  );
+}

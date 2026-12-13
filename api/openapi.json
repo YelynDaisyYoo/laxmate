@@ -117,6 +117,188 @@
         "title": "ConditionsIn",
         "type": "object"
       },
+      "CreatedTeamOut": {
+        "properties": {
+          "affiliation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "school",
+                  "club"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "home_place_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Place Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InviteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "league": {
+            "anyOf": [
+              {
+                "enum": [
+                  "men",
+                  "women"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "League"
+          },
+          "logo_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Path"
+          },
+          "member_count": {
+            "title": "Member Count",
+            "type": "integer"
+          },
+          "my_jersey": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Jersey"
+          },
+          "my_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "admin",
+                  "member"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Role"
+          },
+          "my_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending",
+                  "active"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Status"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pending_count": {
+            "title": "Pending Count",
+            "type": "integer"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "requires_approval": {
+            "title": "Requires Approval",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "league",
+          "affiliation",
+          "description",
+          "region",
+          "logo_path",
+          "home_place_id",
+          "requires_approval",
+          "created_at",
+          "updated_at",
+          "my_role",
+          "my_status",
+          "my_jersey",
+          "member_count",
+          "pending_count",
+          "invite"
+        ],
+        "title": "CreatedTeamOut",
+        "type": "object"
+      },
       "GenerateIn": {
         "properties": {
           "conditions": {
@@ -199,6 +381,45 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "InviteOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "max_uses": {
+            "title": "Max Uses",
+            "type": "integer"
+          },
+          "requires_approval": {
+            "title": "Requires Approval",
+            "type": "boolean"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "used_count": {
+            "title": "Used Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "token",
+          "expires_at",
+          "max_uses",
+          "used_count",
+          "requires_approval"
+        ],
+        "title": "InviteOut",
+        "type": "object"
+      },
       "ItemsIn": {
         "properties": {
           "items": {
@@ -215,6 +436,56 @@
           "items"
         ],
         "title": "ItemsIn",
+        "type": "object"
+      },
+      "JoinOut": {
+        "properties": {
+          "jersey": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jersey"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "active"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team_id",
+          "user_id",
+          "role",
+          "status",
+          "jersey"
+        ],
+        "title": "JoinOut",
         "type": "object"
       },
       "LinkIn": {
@@ -255,6 +526,175 @@
           "email"
         ],
         "title": "MeOut",
+        "type": "object"
+      },
+      "MemberChangeOut": {
+        "properties": {
+          "jersey": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jersey"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "active"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team_id",
+          "user_id",
+          "role",
+          "status",
+          "jersey",
+          "title"
+        ],
+        "title": "MemberChangeOut",
+        "type": "object"
+      },
+      "MemberOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "dominant_hand": {
+            "anyOf": [
+              {
+                "enum": [
+                  "right",
+                  "left"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dominant Hand"
+          },
+          "experience": {
+            "enum": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Experience",
+            "type": "string"
+          },
+          "jersey": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jersey"
+          },
+          "joined_at": {
+            "format": "date-time",
+            "title": "Joined At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_role": {
+            "enum": [
+              "field",
+              "goalie"
+            ],
+            "title": "Player Role",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "active"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "jersey",
+          "display_name",
+          "role",
+          "status",
+          "title",
+          "player_role",
+          "dominant_hand",
+          "experience",
+          "joined_at"
+        ],
+        "title": "MemberOut",
         "type": "object"
       },
       "MemberPatch": {
@@ -535,6 +975,144 @@
           "minutes"
         ],
         "title": "PlanItemOut",
+        "type": "object"
+      },
+      "PreviewOut": {
+        "properties": {
+          "affiliation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "school",
+                  "club"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "inviter_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inviter Display Name"
+          },
+          "inviter_jersey": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inviter Jersey"
+          },
+          "inviter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inviter Name"
+          },
+          "league": {
+            "anyOf": [
+              {
+                "enum": [
+                  "men",
+                  "women"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "League"
+          },
+          "logo_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Path"
+          },
+          "member_count": {
+            "title": "Member Count",
+            "type": "integer"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "requires_approval": {
+            "title": "Requires Approval",
+            "type": "boolean"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          },
+          "team_name": {
+            "title": "Team Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team_id",
+          "team_name",
+          "league",
+          "affiliation",
+          "region",
+          "description",
+          "logo_path",
+          "member_count",
+          "requires_approval",
+          "expires_at",
+          "inviter_name",
+          "inviter_jersey"
+        ],
+        "title": "PreviewOut",
         "type": "object"
       },
       "Profile": {
@@ -1093,6 +1671,177 @@
         "title": "TeamIn",
         "type": "object"
       },
+      "TeamOut": {
+        "properties": {
+          "affiliation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "school",
+                  "club"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "home_place_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Place Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "league": {
+            "anyOf": [
+              {
+                "enum": [
+                  "men",
+                  "women"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "League"
+          },
+          "logo_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Path"
+          },
+          "member_count": {
+            "title": "Member Count",
+            "type": "integer"
+          },
+          "my_jersey": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Jersey"
+          },
+          "my_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "admin",
+                  "member"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Role"
+          },
+          "my_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pending",
+                  "active"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Status"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pending_count": {
+            "title": "Pending Count",
+            "type": "integer"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "requires_approval": {
+            "title": "Requires Approval",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "league",
+          "affiliation",
+          "description",
+          "region",
+          "logo_path",
+          "home_place_id",
+          "requires_approval",
+          "created_at",
+          "updated_at",
+          "my_role",
+          "my_status",
+          "my_jersey",
+          "member_count",
+          "pending_count"
+        ],
+        "title": "TeamOut",
+        "type": "object"
+      },
       "TeamPatch": {
         "properties": {
           "affiliation": {
@@ -1526,9 +2275,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Join With Code Invites Join Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/JoinOut"
                 }
               }
             },
@@ -1575,9 +2322,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Preview Invite Invites Preview Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/PreviewOut"
                 }
               }
             },
@@ -2676,8 +3421,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/TeamOut"
                   },
                   "title": "Response My Teams Teams Get",
                   "type": "array"
@@ -2715,9 +3459,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Create Team Teams Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/CreatedTeamOut"
                 }
               }
             },
@@ -2814,9 +3556,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Read Team Teams  Team Id  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TeamOut"
                 }
               }
             },
@@ -2872,9 +3612,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Update Team Teams  Team Id  Patch",
-                  "type": "object"
+                  "$ref": "#/components/schemas/TeamOut"
                 }
               }
             },
@@ -2922,9 +3660,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Read Invite Teams  Team Id  Invite Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/InviteOut"
                 }
               }
             },
@@ -2971,9 +3707,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Reissue Invite Teams  Team Id  Invite Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/InviteOut"
                 }
               }
             },
@@ -3023,8 +3757,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/MemberOut"
                   },
                   "title": "Response List Members Teams  Team Id  Members Get",
                   "type": "array"
@@ -3145,9 +3878,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Update Member Teams  Team Id  Members  Member Id  Patch",
-                  "type": "object"
+                  "$ref": "#/components/schemas/MemberChangeOut"
                 }
               }
             },

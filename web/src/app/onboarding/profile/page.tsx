@@ -2,8 +2,8 @@
 
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
 import { RequireSession } from "@/components/shell/guards";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
@@ -11,6 +11,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { ErrorState, Loading } from "@/components/ui/states";
 import { ApiError } from "@/lib/api/client";
 import type { Profile, ProfileIn } from "@/lib/api/types";
+import { safeNext } from "@/lib/auth";
 import { useMyProfile, useSaveProfile } from "@/lib/me";
 import { validateProfile } from "@/lib/profile";
 
@@ -30,6 +31,7 @@ function ProfileForm() {
 function ProfileFields({ initial: existing }: { initial: Profile | null }) {
   const save = useSaveProfile();
   const router = useRouter();
+  const next = useSearchParams().get("next");
 
   const [name, setName] = useState(existing?.name ?? "");
   const [jersey, setJersey] = useState(existing?.default_jersey ? String(existing.default_jersey) : "");
@@ -55,13 +57,14 @@ function ProfileFields({ initial: existing }: { initial: Profile | null }) {
       dominant_hand: hand,
     });
     const hasTeam = saved.teams.length > 0;
-    router.replace(existing || hasTeam ? "/" : "/onboarding/team");
+    if (next) router.replace(safeNext(next));
+    else router.replace(existing || hasTeam ? "/" : "/onboarding/team");
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex min-h-dvh flex-col">
       <header className="flex items-center gap-1 border-b border-border bg-card py-2.5 pr-2 pl-1">
-        <Link href="/login" aria-label="뒤로" className="flex size-11 items-center justify-center rounded-md">
+        <Link href={existing ? "/settings" : "/login"} aria-label="뒤로" className="flex size-11 items-center justify-center rounded-md">
           <ChevronLeft aria-hidden className="size-6" />
         </Link>
         <div>
@@ -158,7 +161,9 @@ export default function ProfilePage() {
   return (
     <RequireSession>
       <div className="mx-auto max-w-md bg-background">
-        <ProfileForm />
+        <Suspense>
+          <ProfileForm />
+        </Suspense>
       </div>
     </RequireSession>
   );

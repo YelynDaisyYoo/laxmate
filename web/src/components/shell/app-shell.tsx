@@ -1,5 +1,6 @@
 "use client";
 
+import { UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -8,6 +9,19 @@ import { useTeamScope } from "@/lib/team-scope";
 import { Logo } from "./logo";
 import { NAV_ITEMS, isActive } from "./nav-items";
 import { ScopeSelect } from "./scope-select";
+
+function SettingsLink({ active }: { active: boolean }) {
+  return (
+    <Link
+      href="/settings"
+      aria-label="내 정보"
+      aria-current={active ? "page" : undefined}
+      className={"flex size-11 items-center justify-center rounded-full " + (active ? "bg-secondary" : "hover:bg-muted")}
+    >
+      <UserRound aria-hidden className="size-6" />
+    </Link>
+  );
+}
 
 /** Mobile: header + bottom tab bar (64px). Desktop (lg): left sidebar (248px) + content up to 1120px. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -44,6 +58,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
+        <Link
+          href="/settings"
+          aria-current={pathname.startsWith("/settings") ? "page" : undefined}
+          className={
+            "mt-auto flex h-11 items-center gap-3 rounded-md px-3 text-[15px] leading-5 " +
+            (pathname.startsWith("/settings") ? "bg-secondary font-bold" : "font-semibold text-muted-foreground hover:bg-muted")
+          }
+        >
+          <UserRound aria-hidden className="size-5" />내 정보
+        </Link>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -51,7 +75,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link href="/" aria-label="LaxMate 홈" className="rounded-sm">
             <Logo className="h-7" />
           </Link>
-          <ScopeSelect teams={scope.teams} current={scope.current} onChoose={scope.choose} />
+          <div className="flex items-center gap-1">
+            <ScopeSelect teams={scope.teams} current={scope.current} onChoose={scope.choose} />
+            <SettingsLink active={pathname.startsWith("/settings")} />
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-[var(--content-max)] flex-1 px-4 pt-4 pb-[calc(var(--nav-height)+24px+env(safe-area-inset-bottom))] lg:px-6 lg:pt-8 lg:pb-12">
