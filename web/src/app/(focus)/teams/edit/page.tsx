@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronRight, Info } from "lucide-react";
+import { ChevronRight, Info, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { PlacePicker } from "@/components/schedule/place-picker";
 import { initialTeamForm, TeamFormFields, teamFormErrors, type TeamFormState } from "@/components/team/team-form";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
@@ -105,6 +106,43 @@ function LeaveAndDelete({ team, isAdmin }: { team: Team; isAdmin: boolean }) {
   );
 }
 
+function HomePlace({ team }: { team: Team }) {
+  const update = useUpdateTeam(team.id);
+  const [picking, setPicking] = useState(false);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-label">기본 훈련 장소 (선택)</span>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setPicking(true)}
+          className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-md border border-input bg-card px-3.5 text-left text-body focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <MapPin aria-hidden className="size-[18px] shrink-0 text-muted-foreground" />
+          <span className={"flex-1 truncate " + (team.home_place_name ? "" : "text-muted-foreground")}>{team.home_place_name ?? "카카오맵에서 장소 찾기"}</span>
+          <span className="text-label text-info">{team.home_place_name ? "변경" : "선택"}</span>
+        </button>
+      </div>
+      <p className="text-caption text-muted-foreground">팀 일정을 만들 때 이 장소가 먼저 들어가요. 바로 저장돼요.</p>
+      {update.isError ? (
+        <p role="alert" className="text-caption text-danger">
+          {errorText(update.error)}
+        </p>
+      ) : null}
+      {picking ? (
+        <PlacePicker
+          teamId={team.id}
+          onClose={() => setPicking(false)}
+          onPick={async (place) => {
+            setPicking(false);
+            await update.mutateAsync({ home_place_id: place.id });
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function EditForm({ team }: { team: Team }) {
   const router = useRouter();
   const update = useUpdateTeam(team.id);
@@ -164,6 +202,7 @@ function EditForm({ team }: { team: Team }) {
         showErrors={showErrors}
         approvalNote={team.pending_count ? `승인 대기 ${team.pending_count}명` : undefined}
       />
+      <HomePlace team={team} />
       {state.league !== team.league ? (
         <p className="flex items-center gap-1.5 text-caption text-info">
           <Info aria-hidden className="size-4" />

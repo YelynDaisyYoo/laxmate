@@ -168,6 +168,12 @@ def test_place_stores_only_id_query_and_team_label(api):
     r = api.get(f"/places/{place['id']}/live", headers=auth("outsider"))
     assert r.status_code == 404
 
+    # it can be the team's default place
+    r = api.patch(
+        f"/teams/{team['id']}", json={"home_place_id": place["id"]}, headers=auth("yerin")
+    )
+    assert r.status_code == 200 and r.json()["home_place_name"] == "외대 대운동장"
+
     # team members see it, only admins rename it
     listed = api.get("/places", params={"team_id": team["id"]}, headers=auth("jisu")).json()
     assert [p["id"] for p in listed] == [place["id"]]
@@ -426,3 +432,24 @@ def test_join_follows_the_current_team_approval_setting(api):
     assert api.get(f"/teams/{team['id']}", headers=auth("yerin")).json()["pending_count"] == 1
     r = api.post("/invites/join", json={"code": code}, headers=auth("jisu"))
     assert r.status_code == 400 and r.json()["detail"] == "이미 이 팀에 참여했어요"
+
+
+def test_schedule_shows_team_name_counts_and_who_can_edit(api):
+    team = make_team(api)
+    join(api, team, "jisu")
+    start = (datetime.now(UTC) + timedelta(days=2)).isoformat()
+    s = api.post(
+        "/schedules",
+        json={"team_id": team["id"], "type": "training", "title": "팀 훈련", "start_at": start},
+        headers=auth("yerin"),
+    ).json()
+    assert s["team_name"] == team["name"] and s["can_edit"] is True
+    api.put(f"/schedules/{s['id']}/rsvp", json={"status": "maybe"}, headers=auth("jisu"))
+    seen = api.get(f"/schedules/{s['id']}", headers=auth("jisu")).json()
+    assert seen["can_edit"] is False  # a member, not the creator or an admin
+    assert seen["my_rsvp"] == "maybe" and seen["maybe_count"] == 1 and seen["member_count"] == 2
+    rows = api.get(f"/schedules/{s['id']}/rsvps", headers=auth("yerin")).json()
+    assert {r["display_name"]: r["status"] for r in rows} == {
+        "김지수 #7": "maybe",
+        "유예린 #11": None,
+    }

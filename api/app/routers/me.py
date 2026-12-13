@@ -43,6 +43,8 @@ class MyTeam(BaseModel):
     status: Literal["pending", "active"]
     jersey: int | None
     title: str | None
+    home_place_id: str | None
+    home_place_name: str | None
 
 
 class MyProfileOut(BaseModel):
@@ -60,7 +62,9 @@ def _read(conn: Any, user: CurrentUser) -> MyProfileOut:
     ).fetchone()
     teams = conn.execute(
         """select m.team_id::text, t.name, t.league, t.affiliation, t.logo_path,
-                  m.role, m.status, m.jersey, m.title
+                  m.role, m.status, m.jersey, m.title,
+                  t.home_place_id::text,
+                  (select hp.name from places hp where hp.id = t.home_place_id) as home_place_name
            from team_members m join teams t on t.id = m.team_id
            where m.user_id = auth.uid()
            order by m.status, t.name"""

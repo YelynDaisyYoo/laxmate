@@ -6,6 +6,7 @@ need the address call `GET /places/{id}/live`, which searches Kakao again every 
 """
 
 import logging
+from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -24,6 +25,43 @@ from app.services.maplink import with_map_url
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/places", tags=["places"])
 User = Annotated[CurrentUser, Depends(get_current_user)]
+
+
+class PlaceOut(BaseModel):
+    id: UUID
+    team_id: UUID | None
+    owner_id: UUID | None
+    name: str
+    kakao_place_id: str | None
+    search_query: str | None
+    created_at: datetime
+    map_url: str | None = None
+
+
+class LivePlaceOut(BaseModel):
+    """Kakao's answer right now. Show it; never store or cache it."""
+
+    kakao_place_id: str
+    place_name: str
+    road_address: str | None
+    address: str | None
+    category: str | None
+    lat: float
+    lng: float
+    map_url: str
+
+
+class LiveLookupOut(BaseModel):
+    found: bool
+    map_url: str | None = None
+    kakao_place_id: str | None = None
+    place_name: str | None = None
+    road_address: str | None = None
+    address: str | None = None
+    category: str | None = None
+    lat: float | None = None
+    lng: float | None = None
+
 
 PLACE_COLUMNS = "id, team_id, owner_id, name, kakao_place_id, search_query, created_at"
 NO_STORE = {"Cache-Control": "no-store"}  # live Kakao answers are never cached
@@ -57,7 +95,7 @@ def _kakao_failed(exc: ExternalServiceError) -> HTTPException:
     )
 
 
-@router.get("/search")
+@router.get("/search", response_model=list[LivePlaceOut])
 def search(user: User, http: Http, q: Annotated[str, Query(min_length=2, max_length=80)]) -> Any:
     """Live results for the picker. Shown to the user only; nothing here is saved."""
     try:
@@ -74,7 +112,7 @@ class PlaceIn(BaseModel):
     team_id: UUID | None = None
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, response_model=PlaceOut)
 def save_place(body: PlaceIn, user: User, http: Http) -> dict[str, Any]:
     """Saves only the id, the user's words and the team's label, after checking the id is real."""
     query = kakao.clean_query(body.query)
@@ -101,7 +139,7 @@ class PlaceRename(BaseModel):
     name: str = Field(min_length=1, max_length=30)
 
 
-@router.patch("/{place_id}")
+@router.patch("/{place_id}", response_model=PlaceOut)
 def rename_place(place_id: UUID, body: PlaceRename, user: User) -> dict[str, Any]:
     """Only the label changes. Another place means saving a new one."""
     with db_errors(), user_tx(user.claims) as conn:
@@ -114,7 +152,7 @@ def rename_place(place_id: UUID, body: PlaceRename, user: User) -> dict[str, Any
     return with_map_url(row)
 
 
-@router.get("")
+@router.get("", response_model=list[PlaceOut])
 def list_places(user: User, team_id: UUID | None = None) -> list[dict[str, Any]]:
     """Saved places: a team's (for its members) or my own when no team is given."""
     with user_tx(user.claims) as conn:
@@ -130,7 +168,7 @@ def list_places(user: User, team_id: UUID | None = None) -> list[dict[str, Any]]
     return [with_map_url(r) for r in rows]
 
 
-@router.get("/{place_id}/live")
+@router.get("/{place_id}/live", response_model=LiveLookupOut)
 def live_place(place_id: UUID, user: User, http: Http) -> Any:
     """Address and coordinates, searched again right now. Not stored, not cached."""
     with user_tx(user.claims) as conn:
