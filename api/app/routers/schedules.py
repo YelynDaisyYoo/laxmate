@@ -18,6 +18,7 @@ User = Annotated[CurrentUser, Depends(get_current_user)]
 SELECT = """
 select s.id, s.team_id, t.name as team_name, s.user_id, s.type, s.title, s.start_at, s.end_at,
        s.memo, s.rsvp_deadline, s.session_id,
+       (select ts.title from training_sessions ts where ts.id = s.session_id) as session_title,
        p.id as place_id, p.name as place_name, p.kakao_place_id,
        (s.user_id = auth.uid() or (s.team_id is not null and is_team_admin(s.team_id))) as can_edit,
        (select r.status from schedule_rsvps r where r.schedule_id = s.id and r.user_id = auth.uid())
@@ -51,6 +52,8 @@ class ScheduleOut(BaseModel):
     memo: str | None
     rsvp_deadline: datetime | None
     session_id: UUID | None
+    # null when the linked session is one this user cannot see
+    session_title: str | None = None
     place_id: UUID | None
     place_name: str | None  # the team's own label for the place
     kakao_place_id: str | None

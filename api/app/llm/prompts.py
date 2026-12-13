@@ -10,6 +10,18 @@ PHASE_KO = {"warmup": "워밍업", "main": "메인", "cooldown": "쿨다운"}
 LEVEL_KO = {"beginner": "초급", "intermediate": "중급", "advanced": "고급"}
 GENDER_KO = {"men": "남자", "women": "여자", "mixed": "혼성"}
 SPACE_KO = {"small": "사이드(벽 사용 가능한 좁은 곳)", "half": "하프 코트", "full": "풀 코트"}
+AREA_KO = {
+    "fundamentals": "기본기",
+    "offense": "공격",
+    "defense": "수비",
+    "agility": "어질리티",
+    "clear": "클리어",
+    "ride": "라이드",
+    "goalie": "골리",
+    "game": "게임형",
+    "warmup_recovery": "워밍업·회복",
+    "draw_faceoff": "드로우",
+}
 
 
 @dataclass
@@ -66,10 +78,18 @@ def build_plan_prompt(
     )
     who = f"팀 훈련 {c.player_count}명" if c.session_type == "team" else "개인 훈련"
     targets = ", ".join(c.target_skills) if c.target_skills else "지정 없음"
+    focus = ", ".join(AREA_KO[a] for a in c.focus_areas) if c.focus_areas else "지정 없음"
+    hand = "오른손" if c.dominant_hand == "right" else "왼손"
+    weak = (
+        f", 약한 손({'왼손' if c.dominant_hand == 'right' else '오른손'}) 드릴 포함"
+        if c.include_weak_hand
+        else ""
+    )
     user = f"""훈련 조건
 - 성별: {GENDER_KO[c.gender_mode]} / {who}
 - 총 {c.total_minutes}분 / 골대 {c.goals_available}개, 공 {c.balls_available}개 / 공간: {SPACE_KO[c.space]} / 골리 {"있음" if c.has_goalie else "없음"}
 - 경력: {LEVEL_KO[c.experience]} / 훈련 목표: {targets}
+- 집중 영역: {focus} / 주 사용 손: {hand}{weak}
 
 {candidates}
 
