@@ -24,7 +24,7 @@ Browser (Next.js) ──Supabase Auth──▶ access token
        └── Bearer token ──▶ FastAPI on Cloud Run ──RLS──▶ Supabase Postgres
                                      │
                                      ├──▶ Claude API (session generation, feedback)
-                                     ├──▶ Kakao Local API (place search)
+                                     ├──▶ 행정안전부 도로명주소 API (place address search, coordinates)
                                      └──▶ YouTube oEmbed / Data API (training video links)
 ```
 

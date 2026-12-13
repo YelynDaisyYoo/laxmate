@@ -46,7 +46,7 @@ jobs:
         run: |
           ./supabase/tests/run_local.sh > db-checks.txt 2>&1 || (cat db-checks.txt; exit 1)
           errors=$(grep -c ERROR db-checks.txt || true)
-          echo "expected refusals: 14, got: $errors"
-          test "$errors" -eq 14 || (cat db-checks.txt; exit 1)
+          echo "expected refusals: 15, got: $errors"
+          test "$errors" -eq 15 || (cat db-checks.txt; exit 1)
       - run: uv run pytest -q
         working-directory: api

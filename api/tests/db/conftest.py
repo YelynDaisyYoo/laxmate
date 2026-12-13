@@ -69,7 +69,8 @@ def database() -> Iterator[str]:
 @pytest.fixture
 def api(database: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("DATABASE_URL", database)
-    monkeypatch.setenv("KAKAO_REST_KEY", "test-kakao")
+    monkeypatch.setenv("JUSO_SEARCH_KEY", "test-juso")
+    monkeypatch.setenv("JUSO_COORD_KEY", "test-juso-coord")
     monkeypatch.setenv("YOUTUBE_API_KEY", "test-youtube")
     from app.config import get_settings
 
@@ -99,26 +100,36 @@ def unique(prefix: str) -> str:
 VID = "dQw4w9WgXcQ"
 PL = "PLx7Q2Mab_cd-EF12gh"
 PRIVATE = "privateVid1"
+BD = "4146125321100890000000001"
 
 
 def fake_http(url: str, params: dict[str, str], headers: dict[str, str]) -> object:
     from app.services.http import ExternalServiceError
 
-    if "kakao" in url:
-        if "keyword" in url:
-            return {
-                "documents": [
-                    {
-                        "id": "123",
-                        "place_name": "대운동장 인조잔디",
-                        "road_address_name": "경기 용인시 처인구 모현읍 외대로 81",
-                        "address_name": "경기 용인시 처인구 모현읍 왕산리 89",
-                        "x": "127.2",
-                        "y": "37.3",
-                    }
-                ]
+    if "addrLinkApi" in url:
+        rows = [
+            {
+                "roadAddrPart1": "경기도 용인시 처인구 모현읍 외대로 81",
+                "jibunAddr": "경기도 용인시 처인구 모현읍 왕산리 89",
+                "zipNo": "17035",
+                "bdNm": "한국외국어대학교",
+                "bdMgtSn": BD,
+                "admCd": "4146125321",
+                "rnMgtSn": "414614000001",
+                "udrtYn": "0",
+                "buldMnnm": "81",
+                "buldSlno": "0",
             }
-        return {"documents": []}
+        ]
+        return {"results": {"common": {"errorCode": "0"}, "juso": rows}}
+    if "addrCoordApi" in url:
+        # UTM-K for about 37.3375 N, 127.2650 E
+        return {
+            "results": {
+                "common": {"errorCode": "0"},
+                "juso": [{"entX": "979183.39", "entY": "1926524.28"}],
+            }
+        }
     if "oembed" in url:
         if PRIVATE in params["url"]:
             raise ExternalServiceError("HTTP 401", 401)

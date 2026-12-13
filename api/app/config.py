@@ -23,9 +23,12 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     llm_model: str = "claude-haiku-5-5"
 
-    # Kakao Local REST key (place search) and YouTube Data API key (playlist items).
-    # Empty = that feature answers 503; everything else keeps working.
-    kakao_rest_key: str = ""
+    # 행정안전부 도로명주소 API (business.juso.go.kr) approval keys.
+    # Search key empty = place search answers 503; everything else keeps working.
+    # Coordinate key is optional: without it places are saved without coordinates.
+    juso_search_key: str = ""
+    juso_coord_key: str = ""
+    # YouTube Data API key (playlist items). Empty = playlists answer 503.
     youtube_api_key: str = ""
 
     # Comma-separated list of allowed frontend origins.

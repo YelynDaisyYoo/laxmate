@@ -26,12 +26,17 @@
 | POST | `/invites/preview` | 가입 전 미리보기(팀 카드, 인원, 초대한 사람) |
 | POST | `/invites/join` | 코드·링크 토큰으로 참여 |
 
-## 장소 (카카오)
+## 장소 (행정안전부 도로명주소 API)
 | 메서드 | 경로 | 내용 |
 |---|---|---|
-| GET | `/places/search?q=` | 카카오 키워드 → 주소 검색 |
-| POST | `/places` | 고른 결과 저장. 서버가 다시 검색해 카카오가 준 주소·좌표만 저장 |
+| GET | `/places/search?q=` | 도로명주소 검색. 결과: `bd_mgt_sn`(건물관리번호), `name`(건물명, 없으면 주소), `road_address`, `jibun_address`, `zip_code` |
+| POST | `/places` | `query`, `bd_mgt_sn`, `road_address`, `name`(팀이 부르는 이름, 선택), `team_id`. 서버가 다시 검색해 고른 결과의 주소만 저장. 좌표 키가 있으면 좌표도 저장 |
+| PATCH | `/places/{id}` | 이름만 변경. 주소를 바꾸려면 새로 저장 |
 | GET·DELETE | `/places`, `/places/{id}` | 내 장소·팀 장소 / 삭제 |
+
+장소와 일정 응답에는 `map_url`이 붙는다. 좌표가 있으면 카카오맵의 해당 위치, 없으면 카카오맵 주소 검색을 여는 일반 링크다(API 키 불필요).
+
+검색 오류: 키 문제는 503, 검색어 문제(너무 짧음, 특수문자 등)는 422, 응답 없음은 502.
 
 ## 일정과 참석
 | 메서드 | 경로 | 내용 |

@@ -1,5 +1,5 @@
 -- 0004 동작 확인: 팀 만들기, 코드 참여·승인, 시도 제한, 등번호 중복, 권한, 영상, 로고 경로, 마지막 운영진, 팀 삭제
--- 각 "-> fail" 줄 바로 아래에 ERROR가 나와야 정상 (14곳)
+-- 각 "-> fail" 줄 바로 아래에 ERROR가 나와야 정상 (15곳)
 \set ON_ERROR_STOP 0
 -- users
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a'),('00000000-0000-0000-0000-00000000000b'),('00000000-0000-0000-0000-00000000000c');
@@ -133,4 +133,15 @@ set role authenticated;
 select as_user('00000000-0000-0000-0000-00000000000d');
 \echo -- outsider D creates a schedule for that team -> fail
 insert into schedules (user_id, team_id, type, title, start_at) values ('00000000-0000-0000-0000-00000000000d','22222222-2222-2222-2222-222222222222','training','남의 팀 일정', now());
+reset role;
+-- 장소(0008): 좌표 없이 저장 가능, 위도만 있고 경도가 없으면 거절
+set role authenticated;
+select as_user('00000000-0000-0000-0000-00000000000a');
+\echo -- admin A saves a team place without coordinates (1 row)
+insert into places (team_id, name, road_address, bd_mgt_sn, zip_code)
+ values ('22222222-2222-2222-2222-222222222222','외대 대운동장','경기도 용인시 처인구 모현읍 외대로 81','4146125321100810000000001','17035')
+ returning name, lat is null as no_coords;
+\echo -- place with latitude but no longitude -> fail
+insert into places (team_id, name, road_address, lat)
+ values ('22222222-2222-2222-2222-222222222222','반쪽 좌표','경기도 용인시 처인구 모현읍 외대로 81', 37.3);
 reset role;

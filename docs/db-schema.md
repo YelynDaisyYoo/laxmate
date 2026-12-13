@@ -11,6 +11,7 @@ Supabase Postgres. 마이그레이션은 `supabase/migrations/`에 순서대로 
 | `0005_api_grants.sql` | 서버가 쓰는 `authenticated` 역할에 테이블 권한을 직접 부여, `anon`에는 아무것도 열지 않음 |
 | `0006_drill_model_v2.sql` | 드릴 구조 v2: 영역 10개, 기본·변형, 난이도 1~5, 손, 장비, 코칭 포인트·흔한 실수, 애니메이션, 검수 3단계, 근거 주제·출처, 연결 드릴 |
 | `0007_team_session_admin.sql` | 팀 훈련은 그 팀 운영진도 수정, 팀원이 아니면 팀 훈련을 못 만듦, 팀 일정은 운영진만 만듦 |
+| `0008_places_road_address.sql` | 장소를 도로명주소 API 기준으로: `kakao_place_id` 삭제, `bd_mgt_sn`·`zip_code` 추가, 좌표 선택 |
 
 ## 관계도
 
@@ -70,8 +71,10 @@ erDiagram
 - 영상·초대·미팅 요약에는 사람의 id만 저장한다(`owner_id`, `created_by`, `decisions[].owner_id`).
 
 ### 장소
-- **places**: 카카오 로컬 API 검색 결과에서 고른 값만 저장(이름, 도로명 주소, 지번 주소, 카카오 장소 ID, 좌표).
-  - 좌표는 국내 범위만 허용. 팀 장소는 운영진이 관리하고 팀원이 봄.
+- **places**: 행정안전부 도로명주소 API 검색 결과에서 고른 주소만 저장(도로명 주소, 지번 주소, 우편번호, 건물관리번호 `bd_mgt_sn`). `name`은 팀이 부르는 이름.
+  - 좌표(`lat`, `lng`)는 선택. 좌표제공 API 키가 있을 때만 UTM-K 좌표를 WGS84로 바꿔 저장하고, 위도·경도는 함께 있거나 함께 비어야 함. 국내 범위만 허용.
+  - 팀 장소는 운영진이 관리하고 팀원이 봄.
+  - 0004에서 카카오 로컬 API 기준(`kakao_place_id`, 좌표 필수)으로 만들었다가 0008에서 바꿈. 카카오는 두 번째 앱부터 유료이고 검색 결과 저장을 허용하지 않아서.
 - **schedules**에 `place_id`, `rsvp_deadline`(응답 마감) 추가, 일정 종류에 `friendly`(친선전) 추가. 팀 일정은 팀원이 보고 운영진이 관리.
 - **schedule_rsvps**: 팀 일정 참석 응답(참석·미정·불참). 팀원은 현황을 보고, 본인 응답은 마감 전까지만 쓰고 바꿈.
 
@@ -135,7 +138,7 @@ PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
 
 ## 운영 DB에 적용
 
-아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004`, `0005`, `0006`, `0007`, 그다음 `supabase/seed/drills_v2_part1~4.sql`을 순서대로 실행한다.
-새 개발용 DB는 `0001`~`0007`과 `drills_v2` 파트 1~4만 실행하면 된다(v1 `seed.sql`의 53개가 `drills_v2.sql`에 같은 id로 들어 있음).
+아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004`, `0005`, `0006`, `0007`, `0008`, 그다음 `supabase/seed/drills_v2_part1~4.sql`을 순서대로 실행한다.
+새 개발용 DB는 `0001`~`0008`과 `drills_v2` 파트 1~4만 실행하면 된다(v1 `seed.sql`의 53개가 `drills_v2.sql`에 같은 id로 들어 있음).
 서버 코드는 `0006` 이후의 `drills.base_drill_id`를 읽으므로, 운영 DB에 `0006`을 적용한 뒤에 main에 합친다.
-기존 데이터를 지우는 문장은 없다.
+기존 데이터를 지우는 문장은 없다(0008은 `places.kakao_place_id` 열만 지우는데, 운영 DB에는 places 테이블이 0004에서 처음 생기므로 지울 값이 없다).

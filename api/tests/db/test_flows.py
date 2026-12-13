@@ -2,7 +2,7 @@
 
 from datetime import UTC, date, datetime, timedelta
 
-from tests.db.conftest import PL, PRIVATE, VID, auth, uid, unique
+from tests.db.conftest import BD, PL, PRIVATE, VID, auth, uid, unique
 
 
 def make_team(api, who="yerin", approval=False, league="women"):
@@ -123,28 +123,56 @@ def test_wrong_codes_are_rate_limited(api):
 # ── Places ──────────────────────────────────────────────
 def test_place_saved_only_from_server_search(api):
     team = make_team(api)
-    hits = api.get("/places/search", params={"q": "외대 운동장"}, headers=auth("yerin")).json()
-    assert hits[0]["kakao_place_id"] == "123"
+    hits = api.get("/places/search", params={"q": "외대로 81"}, headers=auth("yerin")).json()
+    assert hits[0]["bd_mgt_sn"] == BD and "admCd" not in hits[0]
     r = api.post(
         "/places",
         json={
-            "query": "외대 운동장",
-            "kakao_place_id": "123",
+            "query": "외대로 81",
+            "bd_mgt_sn": BD,
             "road_address": "아무 주소나 보냄",
+            "name": "외대 대운동장",
             "team_id": team["id"],
         },
         headers=auth("yerin"),
     )
     assert r.status_code == 201, r.text
-    assert (
-        r.json()["road_address"] == "경기 용인시 처인구 모현읍 외대로 81"
-    )  # from Kakao, not the client
+    place = r.json()
+    assert place["road_address"] == "경기도 용인시 처인구 모현읍 외대로 81"  # from the service
+    assert place["name"] == "외대 대운동장" and place["zip_code"] == "17035"
+    assert 37.3 < place["lat"] < 37.4 and 127.2 < place["lng"] < 127.3
+    assert place["map_url"].startswith("https://map.kakao.com/link/map/")
     r = api.post(
         "/places",
-        json={"query": "외대 운동장", "kakao_place_id": "999", "road_address": "가짜 주소 1"},
+        json={"query": "외대로 81", "bd_mgt_sn": "9999999999", "road_address": "가짜 주소 1"},
         headers=auth("yerin"),
     )
     assert r.status_code == 422
+
+    # team members see it, only admins rename it
+    join(api, team, "jisu")
+    listed = api.get("/places", params={"team_id": team["id"]}, headers=auth("jisu")).json()
+    assert [p["id"] for p in listed] == [place["id"]]
+    r = api.patch(f"/places/{place['id']}", json={"name": "몰래"}, headers=auth("jisu"))
+    assert r.status_code == 403
+    r = api.patch(f"/places/{place['id']}", json={"name": "대운동장"}, headers=auth("yerin"))
+    assert r.status_code == 200 and r.json()["name"] == "대운동장"
+
+
+def test_place_saved_without_coordinates_when_coord_key_missing(api, monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setenv("JUSO_COORD_KEY", "")
+    get_settings.cache_clear()
+    r = api.post(
+        "/places",
+        json={"query": "외대로 81", "bd_mgt_sn": BD, "road_address": "x" * 5},
+        headers=auth("mina"),
+    )
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["lat"] is None and body["owner_id"] == uid("mina")
+    assert body["map_url"].startswith("https://map.kakao.com/link/search/")
 
 
 # ── Schedules and RSVP ──────────────────────────────────

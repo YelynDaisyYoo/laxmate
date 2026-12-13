@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, model_validator
 from app.auth import CurrentUser, get_current_user
 from app.db import user_tx
 from app.errors import db_errors, not_found
+from app.services.maplink import with_map_url
 
 router = APIRouter(prefix="/schedules", tags=["schedules"])
 User = Annotated[CurrentUser, Depends(get_current_user)]
@@ -73,17 +74,18 @@ def list_schedules(
         where = "s.start_at >= %(start)s and s.start_at < %(end)s"
         if team_id:
             where += " and s.team_id = %(team)s"
-        return conn.execute(
+        rows = conn.execute(
             f"{SELECT} where {where} order by s.start_at",
             {"start": start, "end": end, "team": team_id},
         ).fetchall()
+    return [with_map_url(r, "place_name") for r in rows]
 
 
 def _one(conn: Any, schedule_id: UUID) -> dict[str, Any]:
     row = conn.execute(f"{SELECT} where s.id = %s", (schedule_id,)).fetchone()
     if row is None:
         raise not_found("일정")
-    return row
+    return with_map_url(row, "place_name")
 
 
 @router.get("/{schedule_id}")
