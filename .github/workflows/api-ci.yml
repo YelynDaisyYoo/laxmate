@@ -2,24 +2,51 @@ name: api-ci
 
 on:
   pull_request:
-    paths: ["api/**", ".github/workflows/api-ci.yml"]
+    paths: ["api/**", "supabase/**", ".github/workflows/api-ci.yml"]
   push:
     branches: [main]
-    paths: ["api/**", ".github/workflows/api-ci.yml"]
+    paths: ["api/**", "supabase/**", ".github/workflows/api-ci.yml"]
   workflow_dispatch:
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: api
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      # API integration tests build their own database from supabase/ on this server
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
       - run: uv sync --locked
+        working-directory: api
       - run: uv run ruff check .
+        working-directory: api
       - run: uv run ruff format --check .
+        working-directory: api
+      - name: Drill data rules (300 drills, plan distribution)
+        run: python3 supabase/drills/build.py
+      - name: Drill seed is up to date
+        run: git diff --exit-code -- supabase/seed supabase/drills/REVIEW.md supabase/drills/drills.json
+      - name: Database rules (RLS, team functions, triggers)
+        run: |
+          ./supabase/tests/run_local.sh > db-checks.txt 2>&1 || (cat db-checks.txt; exit 1)
+          errors=$(grep -c ERROR db-checks.txt || true)
+          echo "expected refusals: 14, got: $errors"
+          test "$errors" -eq 14 || (cat db-checks.txt; exit 1)
       - run: uv run pytest -q
+        working-directory: api

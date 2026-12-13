@@ -4,6 +4,24 @@ begin;
 -- 0006_drill_model_v2.sql 다음에 실행. 여러 번 실행해도 안전(같은 id로 덮어씀).
 -- 300개 모두 승인 상태로 들어감(2026-12-13 사용자 검수·승인).
 
+insert into skills (id, name) values
+  (1, '워밍업'),
+  (2, '쿨다운'),
+  (3, '스틱워크'),
+  (4, '패스·캐치'),
+  (5, '그라운드볼'),
+  (6, '슈팅'),
+  (7, '1:1 공격'),
+  (8, '1:1 수비'),
+  (9, '트랜지션'),
+  (10, '팀 공격'),
+  (11, '골리'),
+  (12, '컨디셔닝'),
+  (13, '라이드'),
+  (14, '드로우·페이스오프'),
+  (15, '오프볼 움직임')
+on conflict (id) do update set name = excluded.name;
+
 insert into drill_sources (key, country, org, title, url, note) values
   ('usal-adm', 'US', 'USA Lacrosse', 'Lacrosse Athlete Development Model (단계별 안내)', 'https://www.usalacrosse.com/athlete-development-train', '소규모 경기로 기본기·전술을 익히고, 1:1·2:2에서 3:3·4:4와 트랜지션으로 넓혀 감'),
   ('usal-ladm-org', 'US', 'USA Lacrosse', 'LADM for Organizations (핵심 가치)', 'https://cdn2.sportngin.com/attachments/document/8d6c-2630723/LADM_for_Organizations.pdf', '핵심 가치: 소규모 경기와 자유 플레이, 신체 리터러시, 다종목 참여'),

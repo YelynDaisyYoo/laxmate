@@ -219,6 +219,10 @@ def to_sql(drills):
          "-- 0006_drill_model_v2.sql 다음에 실행. 여러 번 실행해도 안전(같은 id로 덮어씀).",
          "-- 300개 모두 승인 상태로 들어감(2026-12-13 사용자 검수·승인).",
          "begin;", ""]
+    # 기술 태그: v1 seed.sql 없이 새 DB에 바로 넣어도 드릴의 기술 연결이 빠지지 않도록 여기서도 넣음 (id는 v1과 같음)
+    L.append("insert into skills (id, name) values")
+    L.append(",\n".join(f"  ({i}, {q(n)})" for i, n in enumerate(SKILLS, 1)))
+    L.append("on conflict (id) do update set name = excluded.name;\n")
     L.append("insert into drill_sources (key, country, org, title, url, note) values")
     L.append(",\n".join(f"  ({q(s[0])}, {q(s[1])}, {q(s[2])}, {q(s[3])}, {q(s[4])}, {q(s[5])})" for s in SOURCES))
     L.append("on conflict (key) do update set country = excluded.country, org = excluded.org, title = excluded.title, url = excluded.url, note = excluded.note;\n")

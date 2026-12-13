@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     llm_model: str = "claude-haiku-5-5"
 
+    # Kakao Local REST key (place search) and YouTube Data API key (playlist items).
+    # Empty = that feature answers 503; everything else keeps working.
+    kakao_rest_key: str = ""
+    youtube_api_key: str = ""
+
     # Comma-separated list of allowed frontend origins.
     cors_origins: str = "http://localhost:3000"
 

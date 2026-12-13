@@ -1,5 +1,5 @@
 -- 0004 동작 확인: 팀 만들기, 코드 참여·승인, 시도 제한, 등번호 중복, 권한, 영상, 로고 경로, 마지막 운영진, 팀 삭제
--- 각 "-> fail" 줄 바로 아래에 ERROR가 나와야 정상 (12곳)
+-- 각 "-> fail" 줄 바로 아래에 ERROR가 나와야 정상 (14곳)
 \set ON_ERROR_STOP 0
 -- users
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a'),('00000000-0000-0000-0000-00000000000b'),('00000000-0000-0000-0000-00000000000c');
@@ -114,4 +114,23 @@ set role authenticated;
 select as_user('00000000-0000-0000-0000-00000000000a');
 \echo -- signed-in user sees approved drills only (300)
 select count(*) visible_drills from drills;
+reset role;
+-- 팀 훈련: 운영진은 고칠 수 있고, 팀원이 아니면 팀 훈련을 만들 수 없음
+reset role;
+insert into training_sessions (id,user_id,team_id,title,gender_mode,session_type,player_count,total_minutes,balls_available,generated_by)
+ values ('55555555-5555-5555-5555-555555555555','00000000-0000-0000-0000-00000000000b','22222222-2222-2222-2222-222222222222','팀 훈련','women','team',8,60,10,'rule');
+set role authenticated;
+select as_user('00000000-0000-0000-0000-00000000000a');
+\echo -- admin A edits the team session of B (1 row)
+update training_sessions set title = '운영진이 고침' where id = '55555555-5555-5555-5555-555555555555' returning title;
+select as_user('00000000-0000-0000-0000-00000000000d');
+\echo -- outsider D creates a session for that team -> fail
+insert into training_sessions (user_id,team_id,title,gender_mode,session_type,player_count,total_minutes,balls_available,generated_by)
+ values ('00000000-0000-0000-0000-00000000000d','22222222-2222-2222-2222-222222222222','남의 팀','women','team',8,60,10,'rule');
+reset role;
+-- 팀 일정: 팀원이 아닌 사람은 그 팀 일정을 만들 수 없음
+set role authenticated;
+select as_user('00000000-0000-0000-0000-00000000000d');
+\echo -- outsider D creates a schedule for that team -> fail
+insert into schedules (user_id, team_id, type, title, start_at) values ('00000000-0000-0000-0000-00000000000d','22222222-2222-2222-2222-222222222222','training','남의 팀 일정', now());
 reset role;

@@ -55,3 +55,33 @@ def test_alternatives_allow_own_variants_but_not_other_families():
     others = {fam[it.drill_id] for it in r.items if it.drill_id != target.drill_id}
     for d in find_alternatives(r.items, target, drills, c, count=10):
         assert d.family_key not in others
+
+
+def test_regenerate_keeps_locked_drills_in_their_slots():
+    drills = with_variants()
+    c = team_conditions
+    r = compose_session(drills, c, seed=11)
+    main = [it for it in r.items if it.phase == "main"]
+    assert len(main) >= 2
+    lock = main[0]
+    total = sum(it.minutes for it in main)
+    for seed in range(15):
+        items = regenerate_phase(
+            r.items, "main", drills, c, seed=seed, locked=frozenset({lock.drill_id})
+        )
+        new_main = [it for it in items if it.phase == "main"]
+        assert new_main[0].drill_id == lock.drill_id and new_main[0].minutes == lock.minutes
+        assert sum(it.minutes for it in new_main) == total
+        fams = families(items, drills)
+        assert len(fams) == len(set(fams))
+        # Other phases untouched
+        assert [it for it in items if it.phase != "main"] == [
+            it for it in r.items if it.phase != "main"
+        ]
+
+
+def test_regenerate_with_everything_locked_changes_nothing():
+    drills = with_variants()
+    r = compose_session(drills, team_conditions, seed=2)
+    ids = frozenset(it.drill_id for it in r.items if it.phase == "main")
+    assert regenerate_phase(r.items, "main", drills, team_conditions, seed=9, locked=ids) == r.items

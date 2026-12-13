@@ -195,18 +195,25 @@ def regenerate_phase(
     drills: list[EngineDrill],
     c: Conditions,
     seed: int | None = None,
+    locked: frozenset[str] = frozenset(),
 ) -> list[PlanItem]:
-    """Rebuild one phase; the other phases stay as they are and are never duplicated."""
+    """Rebuild one phase; the other phases stay as they are and are never duplicated.
+
+    Locked drills (확정) in the rebuilt phase stay in the same slot with the same minutes;
+    only the unlocked slots are refilled.
+    """
     random = seeded_random(default_seed() if seed is None else seed)
     pools = build_pools(filter_drills(drills, c))
     pool = pools[phase] or [d for d in pools["main"] if d.contact_level == "none"]
 
     keep = [it for it in current if it.phase != phase]
+    in_phase = [it for it in current if it.phase == phase]
+    pinned = [it for it in in_phase if it.drill_id in locked]
     family_of = {d.id: d.family_key for d in drills}
-    used = {it.drill_id for it in keep} | {family_of.get(it.drill_id, it.drill_id) for it in keep}
-    budget = (
-        sum(it.minutes for it in current if it.phase == phase)
-        or phase_budgets(c.total_minutes)[phase]
+    held = keep + pinned
+    used = {it.drill_id for it in held} | {family_of.get(it.drill_id, it.drill_id) for it in held}
+    budget = (sum(it.minutes for it in in_phase) or phase_budgets(c.total_minutes)[phase]) - sum(
+        it.minutes for it in pinned
     )
 
     ranked = _rank_pool(pool, c, phase, random)
@@ -214,10 +221,26 @@ def regenerate_phase(
     previous = {it.drill_id for it in current if it.phase == phase}
     ranked.sort(key=lambda d: d.id in previous)
 
+    if budget <= 0:
+        # Every drill in this phase is locked: nothing to rebuild.
+        return list(current)
     filled, _ = fill_phase(ranked, phase, budget, used)
     if not filled:
         raise NoCandidatesError("이 구간에 다시 넣을 수 있는 드릴이 없어요.")
-    items = order_progression(filled, drills) if phase == "main" else filled
+    if pinned:
+        # Locked drills keep their slots; new drills fill the open slots in order.
+        new_iter = iter(order_progression(filled, drills) if phase == "main" else filled)
+        items = []
+        for it in in_phase:
+            if it.drill_id in locked:
+                items.append(it)
+            else:
+                nxt = next(new_iter, None)
+                if nxt is not None:
+                    items.append(nxt)
+        items.extend(new_iter)
+    else:
+        items = order_progression(filled, drills) if phase == "main" else filled
     return [
         it for p in PHASES for it in (items if p == phase else [k for k in keep if k.phase == p])
     ]

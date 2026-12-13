@@ -10,6 +10,7 @@ Supabase Postgres. 마이그레이션은 `supabase/migrations/`에 순서대로 
 | `0004_v2_teams_places_videos.sql` | v2: 팀 프로필·팀원·초대, 장소, 참석 응답, 저장 드릴, 확정 드릴·드릴 출처, 미팅 요약, 훈련 영상, 팀 로고 저장소 |
 | `0005_api_grants.sql` | 서버가 쓰는 `authenticated` 역할에 테이블 권한을 직접 부여, `anon`에는 아무것도 열지 않음 |
 | `0006_drill_model_v2.sql` | 드릴 구조 v2: 영역 10개, 기본·변형, 난이도 1~5, 손, 장비, 코칭 포인트·흔한 실수, 애니메이션, 검수 3단계, 근거 주제·출처, 연결 드릴 |
+| `0007_team_session_admin.sql` | 팀 훈련은 그 팀 운영진도 수정, 팀원이 아니면 팀 훈련을 못 만듦, 팀 일정은 운영진만 만듦 |
 
 ## 관계도
 
@@ -124,7 +125,7 @@ erDiagram
 PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
 ```
 
-`supabase/tests/local_stub.sql`이 Supabase의 auth·storage·역할을 흉내 낸다. `v2_checks.sql`의 "-> fail" 줄 아래마다 오류가 나와야 정상(12곳). 끝부분의 미리보기·명단·드릴 개수는 결과 값을 눈으로 확인.
+`supabase/tests/local_stub.sql`이 Supabase의 auth·storage·역할을 흉내 낸다. `v2_checks.sql`의 "-> fail" 줄 아래마다 오류가 나와야 정상(14곳). 끝부분의 미리보기·명단·드릴 개수는 결과 값을 눈으로 확인.
 
 ## Supabase 프로젝트 설정
 
@@ -134,7 +135,7 @@ PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
 
 ## 운영 DB에 적용
 
-아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004`, `0005`, `0006`, 그다음 `supabase/seed/drills_v2.sql`을 순서대로 실행한다.
-새 개발용 DB는 `0001`~`0006`과 `drills_v2.sql`만 실행하면 된다(v1 `seed.sql`의 53개가 `drills_v2.sql`에 같은 id로 들어 있음).
+아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004`, `0005`, `0006`, `0007`, 그다음 `supabase/seed/drills_v2_part1~4.sql`을 순서대로 실행한다.
+새 개발용 DB는 `0001`~`0007`과 `drills_v2` 파트 1~4만 실행하면 된다(v1 `seed.sql`의 53개가 `drills_v2.sql`에 같은 id로 들어 있음).
 서버 코드는 `0006` 이후의 `drills.base_drill_id`를 읽으므로, 운영 DB에 `0006`을 적용한 뒤에 main에 합친다.
 기존 데이터를 지우는 문장은 없다.
