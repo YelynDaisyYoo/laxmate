@@ -1,6 +1,7 @@
 """Teams, members and invites. The rules live in the database (0004): this router only
 passes the signed-in user's requests through and returns the rows they may see."""
 
+from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -39,6 +40,90 @@ class TeamPatch(BaseModel):
     logo_path: str | None = Field(default=None, max_length=120)
 
 
+# ── Response shapes (also the frontend's generated types) ──
+League = Literal["men", "women"]
+Affiliation = Literal["school", "club"]
+
+
+class InviteOut(BaseModel):
+    code: str
+    token: str
+    expires_at: datetime
+    max_uses: int
+    used_count: int
+    requires_approval: bool
+
+
+class TeamOut(BaseModel):
+    id: UUID
+    name: str
+    league: League | None  # v1 teams may not have it yet
+    affiliation: Affiliation | None
+    description: str | None
+    region: str | None
+    logo_path: str | None
+    home_place_id: UUID | None
+    requires_approval: bool
+    created_at: datetime
+    updated_at: datetime
+    my_role: Literal["admin", "member"] | None
+    my_status: Literal["pending", "active"] | None
+    my_jersey: int | None
+    member_count: int
+    pending_count: int
+
+
+class CreatedTeamOut(TeamOut):
+    invite: InviteOut | None
+
+
+class MemberOut(BaseModel):
+    user_id: UUID
+    name: str
+    jersey: int | None
+    display_name: str
+    role: Literal["admin", "member"]
+    status: Literal["pending", "active"]
+    title: str | None
+    player_role: Literal["field", "goalie"]
+    dominant_hand: Literal["right", "left"] | None
+    experience: Literal["beginner", "intermediate", "advanced"]
+    joined_at: datetime
+
+
+class MemberChangeOut(BaseModel):
+    team_id: UUID
+    user_id: UUID
+    role: Literal["admin", "member"]
+    status: Literal["pending", "active"]
+    jersey: int | None
+    title: str | None
+
+
+class PreviewOut(BaseModel):
+    team_id: UUID
+    team_name: str
+    league: League | None
+    affiliation: Affiliation | None
+    region: str | None
+    description: str | None
+    logo_path: str | None
+    member_count: int
+    requires_approval: bool
+    expires_at: datetime
+    inviter_name: str | None
+    inviter_jersey: int | None
+    inviter_display_name: str | None = None
+
+
+class JoinOut(BaseModel):
+    team_id: UUID
+    user_id: UUID
+    role: Literal["admin", "member"]
+    status: Literal["pending", "active"]
+    jersey: int | None
+
+
 class MemberPatch(BaseModel):
     role: Literal["admin", "member"] | None = None
     status: Literal["active"] | None = None  # 승인. 대기로 되돌리는 일은 없음
@@ -56,7 +141,9 @@ def _team(conn: Any, team_id: UUID) -> dict[str, Any]:
         f"""select {TEAM_COLS},
               m.role as my_role, m.status as my_status, m.jersey as my_jersey,
               (select count(*) from team_members x where x.team_id = t.id and x.status = 'active')
-                as member_count
+                as member_count,
+              (select count(*) from team_members x where x.team_id = t.id and x.status = 'pending')
+                as pending_count
             from teams t
             left join team_members m on m.team_id = t.id and m.user_id = auth.uid()
             where t.id = %s""",
@@ -67,18 +154,22 @@ def _team(conn: Any, team_id: UUID) -> dict[str, Any]:
     return row
 
 
-@router.get("/teams")
+@router.get("/teams", response_model=list[TeamOut])
 def my_teams(user: User) -> list[dict[str, Any]]:
     """Teams I belong to (pending ones included), for the scope switcher."""
     with user_tx(user.claims) as conn:
         return conn.execute(
-            f"""select {TEAM_COLS}, m.role as my_role, m.status as my_status, m.jersey as my_jersey
+            f"""select {TEAM_COLS}, m.role as my_role, m.status as my_status, m.jersey as my_jersey,
+                  (select count(*) from team_members x
+                    where x.team_id = t.id and x.status = 'active') as member_count,
+                  (select count(*) from team_members x
+                    where x.team_id = t.id and x.status = 'pending') as pending_count
                 from team_members m join teams t on t.id = m.team_id
                 where m.user_id = auth.uid() order by t.name"""
         ).fetchall()
 
 
-@router.post("/teams", status_code=status.HTTP_201_CREATED)
+@router.post("/teams", status_code=status.HTTP_201_CREATED, response_model=CreatedTeamOut)
 def create_team(body: TeamIn, user: User) -> dict[str, Any]:
     """Creates the team, makes me its admin and issues the first invite code."""
     with db_errors(), user_tx(user.claims) as conn:
@@ -99,13 +190,13 @@ def create_team(body: TeamIn, user: User) -> dict[str, Any]:
         return team
 
 
-@router.get("/teams/{team_id}")
+@router.get("/teams/{team_id}", response_model=TeamOut)
 def read_team(team_id: UUID, user: User) -> dict[str, Any]:
     with db_errors(), user_tx(user.claims) as conn:
         return _team(conn, team_id)
 
 
-@router.patch("/teams/{team_id}")
+@router.patch("/teams/{team_id}", response_model=TeamOut)
 def update_team(team_id: UUID, body: TeamPatch, user: User) -> dict[str, Any]:
     changes = body.model_dump(exclude_unset=True)
     if not changes:
@@ -131,20 +222,20 @@ def delete_team(
         conn.execute("select delete_team(%s, %s)", (team_id, confirm_name))
 
 
-@router.get("/teams/{team_id}/members")
+@router.get("/teams/{team_id}/members", response_model=list[MemberOut])
 def list_members(team_id: UUID, user: User) -> list[dict[str, Any]]:
     """`display_name` is "본명 #등번호", built fresh from the profile and this team's number."""
     with user_tx(user.claims) as conn:
         return conn.execute(
             """select user_id, name, jersey, display_name, role, status, title, player_role,
-                      joined_at
+                      dominant_hand, experience, joined_at
                from team_roster where team_id = %s
                order by status desc, role, jersey nulls last, name""",
             (team_id,),
         ).fetchall()
 
 
-@router.patch("/teams/{team_id}/members/{member_id}")
+@router.patch("/teams/{team_id}/members/{member_id}", response_model=MemberChangeOut)
 def update_member(team_id: UUID, member_id: UUID, body: MemberPatch, user: User) -> dict[str, Any]:
     changes = body.model_dump(exclude_unset=True)
     if not changes:
@@ -185,7 +276,7 @@ def _current_invite(conn: Any, team_id: UUID) -> dict[str, Any] | None:
     ).fetchone()
 
 
-@router.get("/teams/{team_id}/invite")
+@router.get("/teams/{team_id}/invite", response_model=InviteOut)
 def read_invite(team_id: UUID, user: User) -> dict[str, Any]:
     with user_tx(user.claims) as conn:
         inv = _current_invite(conn, team_id)
@@ -194,7 +285,9 @@ def read_invite(team_id: UUID, user: User) -> dict[str, Any]:
     return inv
 
 
-@router.post("/teams/{team_id}/invite", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/teams/{team_id}/invite", status_code=status.HTTP_201_CREATED, response_model=InviteOut
+)
 def reissue_invite(team_id: UUID, user: User) -> dict[str, Any]:
     """New code and link; the previous ones stop working at once."""
     with db_errors(), user_tx(user.claims) as conn:
@@ -204,20 +297,21 @@ def reissue_invite(team_id: UUID, user: User) -> dict[str, Any]:
         return inv
 
 
-@router.post("/invites/preview")
+@router.post("/invites/preview", response_model=PreviewOut)
 def preview_invite(body: CodeIn, user: User) -> dict[str, Any]:
     """What a not-yet-member sees before joining: team card, member count, who invited."""
     with db_errors(), user_tx(user.claims) as conn:
         row = conn.execute("select * from preview_invite(%s)", (body.code,)).fetchone()
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="코드를 다시 확인해 주세요")
+    row["inviter_display_name"] = None
     if row["inviter_name"]:
         jersey = f" #{row['inviter_jersey']}" if row["inviter_jersey"] else ""
         row["inviter_display_name"] = f"{row['inviter_name']}{jersey}"
     return row
 
 
-@router.post("/invites/join", status_code=status.HTTP_201_CREATED)
+@router.post("/invites/join", status_code=status.HTTP_201_CREATED, response_model=JoinOut)
 def join_with_code(body: CodeIn, user: User) -> dict[str, Any]:
     with db_errors(), user_tx(user.claims) as conn:
         row = conn.execute(

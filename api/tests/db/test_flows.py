@@ -413,3 +413,16 @@ def test_my_teams_listed_with_role(api):
     teams = api.get("/me/profile", headers=auth("yerin")).json()["teams"]
     mine = [t for t in teams if t["team_id"] == team["id"]]
     assert mine and mine[0]["role"] == "admin" and mine[0]["status"] == "active"
+
+
+def test_join_follows_the_current_team_approval_setting(api):
+    team = make_team(api, approval=False)
+    code = api.get(f"/teams/{team['id']}/invite", headers=auth("yerin")).json()["code"]
+    # the admin turns approval on after the code went out
+    r = api.patch(f"/teams/{team['id']}", json={"requires_approval": True}, headers=auth("yerin"))
+    assert r.status_code == 200 and r.json()["requires_approval"] is True
+    r = api.post("/invites/join", json={"code": code}, headers=auth("jisu"))
+    assert r.status_code == 201 and r.json()["status"] == "pending"
+    assert api.get(f"/teams/{team['id']}", headers=auth("yerin")).json()["pending_count"] == 1
+    r = api.post("/invites/join", json={"code": code}, headers=auth("jisu"))
+    assert r.status_code == 400 and r.json()["detail"] == "이미 이 팀에 참여했어요"

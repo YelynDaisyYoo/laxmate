@@ -603,6 +603,51 @@ export interface components {
             /** Total Minutes */
             total_minutes: number;
         };
+        /** CreatedTeamOut */
+        CreatedTeamOut: {
+            /** Affiliation */
+            affiliation: ("school" | "club") | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string | null;
+            /** Home Place Id */
+            home_place_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            invite: components["schemas"]["InviteOut"] | null;
+            /** League */
+            league: ("men" | "women") | null;
+            /** Logo Path */
+            logo_path: string | null;
+            /** Member Count */
+            member_count: number;
+            /** My Jersey */
+            my_jersey: number | null;
+            /** My Role */
+            my_role: ("admin" | "member") | null;
+            /** My Status */
+            my_status: ("pending" | "active") | null;
+            /** Name */
+            name: string;
+            /** Pending Count */
+            pending_count: number;
+            /** Region */
+            region: string | null;
+            /** Requires Approval */
+            requires_approval: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** GenerateIn */
         GenerateIn: {
             conditions: components["schemas"]["ConditionsIn"];
@@ -635,10 +680,53 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** InviteOut */
+        InviteOut: {
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Max Uses */
+            max_uses: number;
+            /** Requires Approval */
+            requires_approval: boolean;
+            /** Token */
+            token: string;
+            /** Used Count */
+            used_count: number;
+        };
         /** ItemsIn */
         ItemsIn: {
             /** Items */
             items: components["schemas"]["SavedItemIn"][];
+        };
+        /** JoinOut */
+        JoinOut: {
+            /** Jersey */
+            jersey: number | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "member";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "active";
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** LinkIn */
         LinkIn: {
@@ -651,6 +739,76 @@ export interface components {
             email: string | null;
             /** Id */
             id: string;
+        };
+        /** MemberChangeOut */
+        MemberChangeOut: {
+            /** Jersey */
+            jersey: number | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "member";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "active";
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /** Title */
+            title: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** MemberOut */
+        MemberOut: {
+            /** Display Name */
+            display_name: string;
+            /** Dominant Hand */
+            dominant_hand: ("right" | "left") | null;
+            /**
+             * Experience
+             * @enum {string}
+             */
+            experience: "beginner" | "intermediate" | "advanced";
+            /** Jersey */
+            jersey: number | null;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            /** Name */
+            name: string;
+            /**
+             * Player Role
+             * @enum {string}
+             */
+            player_role: "field" | "goalie";
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "member";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "active";
+            /** Title */
+            title: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** MemberPatch */
         MemberPatch: {
@@ -738,6 +896,41 @@ export interface components {
              * @enum {string}
              */
             phase: "warmup" | "main" | "cooldown";
+        };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Affiliation */
+            affiliation: ("school" | "club") | null;
+            /** Description */
+            description: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Inviter Display Name */
+            inviter_display_name?: string | null;
+            /** Inviter Jersey */
+            inviter_jersey: number | null;
+            /** Inviter Name */
+            inviter_name: string | null;
+            /** League */
+            league: ("men" | "women") | null;
+            /** Logo Path */
+            logo_path: string | null;
+            /** Member Count */
+            member_count: number;
+            /** Region */
+            region: string | null;
+            /** Requires Approval */
+            requires_approval: boolean;
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /** Team Name */
+            team_name: string;
         };
         /** Profile */
         Profile: {
@@ -921,6 +1114,50 @@ export interface components {
              */
             requires_approval: boolean;
         };
+        /** TeamOut */
+        TeamOut: {
+            /** Affiliation */
+            affiliation: ("school" | "club") | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string | null;
+            /** Home Place Id */
+            home_place_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** League */
+            league: ("men" | "women") | null;
+            /** Logo Path */
+            logo_path: string | null;
+            /** Member Count */
+            member_count: number;
+            /** My Jersey */
+            my_jersey: number | null;
+            /** My Role */
+            my_role: ("admin" | "member") | null;
+            /** My Status */
+            my_status: ("pending" | "active") | null;
+            /** Name */
+            name: string;
+            /** Pending Count */
+            pending_count: number;
+            /** Region */
+            region: string | null;
+            /** Requires Approval */
+            requires_approval: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** TeamPatch */
         TeamPatch: {
             /** Affiliation */
@@ -1076,9 +1313,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["JoinOut"];
                 };
             };
             /** @description Validation Error */
@@ -1111,9 +1346,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PreviewOut"];
                 };
             };
             /** @description Validation Error */
@@ -1825,9 +2058,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["TeamOut"][];
                 };
             };
         };
@@ -1851,9 +2082,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CreatedTeamOut"];
                 };
             };
             /** @description Validation Error */
@@ -1884,9 +2113,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TeamOut"];
                 };
             };
             /** @description Validation Error */
@@ -1952,9 +2179,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TeamOut"];
                 };
             };
             /** @description Validation Error */
@@ -1985,9 +2210,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["InviteOut"];
                 };
             };
             /** @description Validation Error */
@@ -2018,9 +2241,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["InviteOut"];
                 };
             };
             /** @description Validation Error */
@@ -2051,9 +2272,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["MemberOut"][];
                 };
             };
             /** @description Validation Error */
@@ -2119,9 +2338,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["MemberChangeOut"];
                 };
             };
             /** @description Validation Error */

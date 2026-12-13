@@ -13,7 +13,10 @@ export function RequireSession({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   useEffect(() => {
-    if (ready && !session) router.replace(`/login?next=${encodeURIComponent(pathname)}` as Route);
+    if (ready && !session) {
+      const here = pathname + window.location.search; // keep ?t=… on invite links
+      router.replace(`/login?next=${encodeURIComponent(here)}` as Route);
+    }
   }, [ready, session, router, pathname]);
   if (!ready || !session) return <Loading />;
   return <>{children}</>;
@@ -23,10 +26,15 @@ export function RequireSession({ children }: { children: ReactNode }) {
 export function RequireProfile({ children }: { children: ReactNode }) {
   const me = useMyProfile();
   const router = useRouter();
+  const pathname = usePathname();
   const missing = me.isSuccess && !me.data.profile;
   useEffect(() => {
-    if (missing) router.replace("/onboarding/profile");
-  }, [missing, router]);
+    if (!missing) return;
+    // Keep where the user was going (an invite link, for example) for after the profile step.
+    const here = pathname + window.location.search;
+    const next = here === "/" ? "" : `?next=${encodeURIComponent(here)}`;
+    router.replace(`/onboarding/profile${next}` as Route);
+  }, [missing, router, pathname]);
   if (me.isError) return <div className="p-4"><ErrorState error={me.error} onRetry={() => me.refetch()} /></div>;
   if (!me.isSuccess || missing) return <Loading />;
   return <>{children}</>;
