@@ -33,6 +33,7 @@ USERS = {
         9,
     ),  # only for the rate-limit test
 }
+NEWCOMER = "00000000-0000-0000-0000-0000000000a6"  # signed up, no profile yet
 
 
 def _db_url(name: str) -> str:
@@ -63,6 +64,7 @@ def database() -> Iterator[str]:
                    values (%s, %s, 'women', 'intermediate', 'field', %s)""",
                 (uid, name, jersey),
             )
+        conn.execute("insert into auth.users (id) values (%s)", (NEWCOMER,))
     yield url
 
 
