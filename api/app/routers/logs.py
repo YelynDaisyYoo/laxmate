@@ -22,7 +22,7 @@ from app.routers.sessions import get_llm_caller
 router = APIRouter(tags=["logs"])
 User = Annotated[CurrentUser, Depends(get_current_user)]
 SEOUL = ZoneInfo("Asia/Seoul")
-Phase = Literal["warmup", "main", "cooldown"]
+Phase = Literal["warmup", "main", "game", "cooldown"]
 Score = Annotated[int, Field(ge=1, le=5)]
 
 

@@ -14,7 +14,7 @@ export type RunDrill = {
   phase: Phase;
   minutes: number;
   meta: string;
-  steps: string[];
+  steps: { title: string | null; text: string }[];
   coaching_points: string[];
   /** the coach's note for this slot in the session */
   note: string | null;

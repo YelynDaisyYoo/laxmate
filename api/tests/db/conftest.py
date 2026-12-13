@@ -57,6 +57,7 @@ def database() -> Iterator[str]:
         for f in sorted((SUPABASE / "migrations").glob("*.sql")):
             _run_file(conn, f)
         _run_file(conn, SUPABASE / "seed" / "drills_v2.sql")
+        _run_file(conn, SUPABASE / "seed" / "drills_ko.sql")
         for uid, name, jersey in USERS.values():
             conn.execute("insert into auth.users (id) values (%s)", (uid,))
             conn.execute(

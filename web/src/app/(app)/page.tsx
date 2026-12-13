@@ -18,7 +18,7 @@ import { useTeamScope } from "@/lib/team-scope";
 
 const dateLabel = (d: Date) => new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long", timeZone: "Asia/Seoul" }).format(d);
 // On the dark training card: three steps of the card's own text color, so every phase stays visible.
-const PHASE_BAR = { warmup: "bg-primary-foreground/45", main: "bg-primary-foreground", cooldown: "bg-primary-foreground/25" } as const;
+const PHASE_BAR = { warmup: "bg-primary-foreground/45", main: "bg-primary-foreground", game: "bg-highlight", cooldown: "bg-primary-foreground/25" } as const;
 
 function PhaseBar({ s }: { s: Session }) {
   const per = PHASES.map((p) => ({ p, m: s.items.filter((i) => i.phase === p).reduce((n, i) => n + i.minutes, 0) })).filter((x) => x.m);

@@ -8,6 +8,7 @@ from app.engine.types import (
     ContactLevel,
     Difficulty,
     EngineDrill,
+    Experience,
     GenderMode,
     SpaceSize,
 )
@@ -18,10 +19,18 @@ MIN_DRILL_MINUTES = 2
 MAX_TARGET_SKILLS = 3
 MAX_FOCUS_AREAS = 2
 
-# Share of total time per phase; main gets the rest.
-PHASE_RATIO = {"warmup": 0.15, "cooldown": 0.10}
+# Share of total time per phase; main gets the rest. Game only when game drills fit.
+PHASE_RATIO = {"warmup": 0.15, "game": 0.25, "cooldown": 0.10}
+GAME_AREA = "game"
 
-DIFFICULTY_RANK: dict[Difficulty, int] = {"beginner": 0, "intermediate": 1, "advanced": 2}
+DIFFICULTY_RANK: dict[Experience, int] = {
+    "novice": 0,
+    "beginner": 0,
+    "intermediate": 1,
+    "advanced": 2,
+}
+# Drill level (1..5) that suits each experience best; ranking prefers drills near it.
+IDEAL_LEVEL: dict[Experience, int] = {"novice": 1, "beginner": 2, "intermediate": 3, "advanced": 4}
 SPACE_RANK: dict[SpaceSize, int] = {"small": 0, "half": 1, "full": 2}
 CONTACT_RANK: dict[ContactLevel, int] = {"none": 0, "limited": 1, "full": 2}
 
@@ -44,8 +53,19 @@ ExclusionReason = Literal[
 ]
 
 
-def difficulty_rank(d: Difficulty) -> int:
+def difficulty_rank(d: Difficulty | Experience) -> int:
     return DIFFICULTY_RANK[d]
+
+
+def level_gap(drill: EngineDrill, experience: Experience) -> int:
+    """How far a drill is from the player's level (v2 levels when known, else v1 bands)."""
+    if drill.level is not None:
+        return abs(drill.level - IDEAL_LEVEL[experience])
+    return abs(DIFFICULTY_RANK[drill.difficulty] - DIFFICULTY_RANK[experience])
+
+
+def is_game(d: EngineDrill) -> bool:
+    return d.area == GAME_AREA
 
 
 def check_drill(drill: EngineDrill, c: Conditions) -> ExclusionReason | None:

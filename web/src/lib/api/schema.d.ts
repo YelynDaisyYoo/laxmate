@@ -493,8 +493,8 @@ export interface paths {
         delete: operations["delete_session_sessions__session_id__delete"];
         options?: never;
         head?: never;
-        /** Rename Session */
-        patch: operations["rename_session_sessions__session_id__patch"];
+        /** Patch Session */
+        patch: operations["patch_session_sessions__session_id__patch"];
         trace?: never;
     };
     "/sessions/{session_id}/items": {
@@ -775,7 +775,7 @@ export interface components {
              * Experience
              * @enum {string}
              */
-            experience: "beginner" | "intermediate" | "advanced";
+            experience: "novice" | "beginner" | "intermediate" | "advanced";
             /** Focus Areas */
             focus_areas?: ("fundamentals" | "offense" | "defense" | "agility" | "clear" | "ride" | "goalie" | "game" | "warmup_recovery" | "draw_faceoff")[];
             /**
@@ -897,6 +897,8 @@ export interface components {
             min_players: number;
             /** Name */
             name: string;
+            /** Name Ko */
+            name_ko: string | null;
             /** Purpose */
             purpose: string | null;
             /** Requires Goalie */
@@ -973,6 +975,8 @@ export interface components {
             min_players: number;
             /** Name */
             name: string;
+            /** Name Ko */
+            name_ko: string | null;
             /** Purpose */
             purpose: string | null;
             /** Related */
@@ -1003,7 +1007,7 @@ export interface components {
              */
             stage: "easy" | "standard" | "hard";
             /** Steps */
-            steps: string[];
+            steps: components["schemas"]["StepOut"][];
             /** Themes */
             themes: components["schemas"]["ThemeOut"][];
         };
@@ -1018,6 +1022,10 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /** Name Ko */
+            name_ko: string | null;
+            /** Note */
+            note: string | null;
             /**
              * Stage
              * @enum {string}
@@ -1139,6 +1147,8 @@ export interface components {
             level: number | null;
             /** Name */
             name: string;
+            /** Name Ko */
+            name_ko: string | null;
             /** Purpose */
             purpose: string | null;
         };
@@ -1200,7 +1210,7 @@ export interface components {
              * Phase
              * @enum {string}
              */
-            phase: "warmup" | "main" | "cooldown";
+            phase: "warmup" | "main" | "game" | "cooldown";
             /** Planned Minutes */
             planned_minutes: number;
         };
@@ -1221,7 +1231,7 @@ export interface components {
              * Phase
              * @enum {string}
              */
-            phase: "warmup" | "main" | "cooldown";
+            phase: "warmup" | "main" | "game" | "cooldown";
             /** Planned Minutes */
             planned_minutes: number;
         };
@@ -1395,7 +1405,7 @@ export interface components {
              * Experience
              * @enum {string}
              */
-            experience: "beginner" | "intermediate" | "advanced";
+            experience: "novice" | "beginner" | "intermediate" | "advanced";
             /** Jersey */
             jersey: number | null;
             /**
@@ -1558,7 +1568,7 @@ export interface components {
              * Phase
              * @enum {string}
              */
-            phase: "warmup" | "main" | "cooldown";
+            phase: "warmup" | "main" | "game" | "cooldown";
         };
         /** PlaylistItemOut */
         PlaylistItemOut: {
@@ -1616,7 +1626,7 @@ export interface components {
              * Experience
              * @enum {string}
              */
-            experience: "beginner" | "intermediate" | "advanced";
+            experience: "novice" | "beginner" | "intermediate" | "advanced";
             /**
              * Gender
              * @enum {string}
@@ -1640,7 +1650,7 @@ export interface components {
              * Experience
              * @enum {string}
              */
-            experience: "beginner" | "intermediate" | "advanced";
+            experience: "novice" | "beginner" | "intermediate" | "advanced";
             /**
              * Gender
              * @enum {string}
@@ -1677,14 +1687,9 @@ export interface components {
              * Phase
              * @enum {string}
              */
-            phase: "warmup" | "main" | "cooldown";
+            phase: "warmup" | "main" | "game" | "cooldown";
             /** Seed */
             seed?: number | null;
-        };
-        /** RenameIn */
-        RenameIn: {
-            /** Title */
-            title: string;
         };
         /** ResolveOut */
         ResolveOut: {
@@ -1784,7 +1789,7 @@ export interface components {
              * Phase
              * @enum {string}
              */
-            phase: "warmup" | "main" | "cooldown";
+            phase: "warmup" | "main" | "game" | "cooldown";
             /**
              * Source
              * @default generated
@@ -1811,7 +1816,7 @@ export interface components {
              * Phase
              * @enum {string}
              */
-            phase: "warmup" | "main" | "cooldown";
+            phase: "warmup" | "main" | "game" | "cooldown";
             /**
              * Source
              * @enum {string}
@@ -1936,6 +1941,21 @@ export interface components {
              */
             start_at: string;
         };
+        /** ScheduleRefWithCount */
+        ScheduleRefWithCount: {
+            /** Going Count */
+            going_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+        };
         /** SessionOut */
         SessionOut: {
             /** Can Edit */
@@ -1956,6 +1976,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Is Template */
+            is_template: boolean;
             /** Items */
             items: components["schemas"]["SavedItemOut"][];
             /** Team Id */
@@ -1975,18 +1997,31 @@ export interface components {
              */
             user_id: string;
         };
+        /** SessionPatch */
+        SessionPatch: {
+            /** Is Template */
+            is_template?: boolean | null;
+            /** Title */
+            title?: string | null;
+        };
         /** SessionSummary */
         SessionSummary: {
             /** Can Edit */
             can_edit: boolean;
             /** Drill Count */
             drill_count: number;
+            /** Focus Areas */
+            focus_areas: ("fundamentals" | "offense" | "defense" | "agility" | "clear" | "ride" | "goalie" | "game" | "warmup_recovery" | "draw_faceoff")[];
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            last_schedule: components["schemas"]["ScheduleRef"] | null;
+            /** Is Template */
+            is_template: boolean;
+            last_schedule: components["schemas"]["ScheduleRefWithCount"] | null;
+            /** Max Contact */
+            max_contact: ("none" | "limited" | "full") | null;
             next_schedule: components["schemas"]["ScheduleRef"] | null;
             /** Player Count */
             player_count: number;
@@ -2027,6 +2062,13 @@ export interface components {
             video_count: number;
             /** Weak Hand Minutes */
             weak_hand_minutes: number;
+        };
+        /** StepOut */
+        StepOut: {
+            /** Text */
+            text: string;
+            /** Title */
+            title: string | null;
         };
         /** TeamIn */
         TeamIn: {
@@ -3461,7 +3503,7 @@ export interface operations {
             };
         };
     };
-    rename_session_sessions__session_id__patch: {
+    patch_session_sessions__session_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -3472,7 +3514,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RenameIn"];
+                "application/json": components["schemas"]["SessionPatch"];
             };
         };
         responses: {

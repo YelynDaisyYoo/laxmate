@@ -33,7 +33,7 @@ class ConditionsIn(BaseModel):
     balls_available: int
     space: Literal["small", "half", "full"]
     has_goalie: bool
-    experience: Literal["beginner", "intermediate", "advanced"]
+    experience: Literal["novice", "beginner", "intermediate", "advanced"]
     target_skills: list[str] = Field(default_factory=list)
     format: Literal["sixes", "field"] = "sixes"
     focus_areas: list[Area] = Field(default_factory=list, max_length=2)
@@ -64,7 +64,7 @@ class GenerateIn(BaseModel):
 class PlanItemOut(BaseModel):
     drill_id: str
     drill_name: str
-    phase: Literal["warmup", "main", "cooldown"]
+    phase: Literal["warmup", "main", "game", "cooldown"]
     minutes: int
     coaching_point: str | None = None
 
@@ -135,7 +135,7 @@ Source = Literal["generated", "picked", "swapped"]
 
 class SavedItemIn(BaseModel):
     drill_id: UUID
-    phase: Literal["warmup", "main", "cooldown"]
+    phase: Literal["warmup", "main", "game", "cooldown"]
     minutes: int = Field(ge=2, le=90)
     coaching_point: str | None = Field(default=None, max_length=200)
     is_locked: bool = False
@@ -155,12 +155,14 @@ class ItemsIn(BaseModel):
 
 
 class RegenerateIn(BaseModel):
-    phase: Literal["warmup", "main", "cooldown"]
+    phase: Literal["warmup", "main", "game", "cooldown"]
     seed: int | None = None
 
 
-class RenameIn(BaseModel):
-    title: str = Field(min_length=1, max_length=60)
+class SessionPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=60)
+    # 템플릿: the team (or I) can start new trainings from this one
+    is_template: bool | None = None
 
 
 class DraftIn(BaseModel):
@@ -182,7 +184,7 @@ class AlternativesIn(DraftIn):
 class SavedItemOut(BaseModel):
     drill_id: UUID
     drill_name: str
-    phase: Literal["warmup", "main", "cooldown"]
+    phase: Literal["warmup", "main", "game", "cooldown"]
     minutes: int
     coaching_point: str | None
     is_locked: bool
@@ -196,6 +198,7 @@ class RebuildOut(BaseModel):
 class SessionOut(BaseModel):
     id: UUID
     title: str
+    is_template: bool
     user_id: UUID
     team_id: UUID | None
     team_name: str | None
@@ -212,6 +215,10 @@ class ScheduleRef(BaseModel):
     start_at: datetime
 
 
+class ScheduleRefWithCount(ScheduleRef):
+    going_count: int
+
+
 class SessionSummary(BaseModel):
     id: UUID
     title: str
@@ -220,9 +227,13 @@ class SessionSummary(BaseModel):
     player_count: int
     drill_count: int
     can_edit: bool
+    is_template: bool
+    focus_areas: list[Area]
+    max_contact: Literal["none", "limited", "full"] | None
     updated_at: datetime
     next_schedule: ScheduleRef | None
-    last_schedule: ScheduleRef | None
+    # the last schedule it ran on, with how many said 참석
+    last_schedule: ScheduleRefWithCount | None
 
 
 def _check_items(items: list[SavedItemIn]) -> None:
@@ -370,13 +381,17 @@ def list_sessions(
     with user_tx(user.claims) as conn:
         rows = conn.execute(
             f"""select s.id, s.title, s.team_id, s.total_minutes, s.player_count, s.updated_at,
+                       s.is_template, s.focus_areas::text[] as focus_areas,
+                       s.max_contact::text as max_contact,
                        {_CAN_EDIT} as can_edit,
                        (select count(*) from session_drills sd where sd.session_id = s.id)::int
                          as drill_count,
                        (select jsonb_build_object('id', c.id, 'start_at', c.start_at)
                           from schedules c where c.session_id = s.id and c.start_at >= now()
                           order by c.start_at limit 1) as next_schedule,
-                       (select jsonb_build_object('id', c.id, 'start_at', c.start_at)
+                       (select jsonb_build_object('id', c.id, 'start_at', c.start_at,
+                                 'going_count', (select count(*) from schedule_rsvps r
+                                                 where r.schedule_id = c.id and r.status = 'going'))
                           from schedules c where c.session_id = s.id and c.start_at < now()
                           order by c.start_at desc limit 1) as last_schedule
                 from training_sessions s where {where}
@@ -453,14 +468,18 @@ def read_session(
 
 
 @router.patch("/{session_id}", response_model=SessionOut)
-def rename_session(
-    session_id: UUID, body: RenameIn, user: Annotated[CurrentUser, Depends(get_current_user)]
+def patch_session(
+    session_id: UUID, body: SessionPatch, user: Annotated[CurrentUser, Depends(get_current_user)]
 ) -> dict[str, Any]:
+    changes = body.model_dump(exclude_none=True)
     with db_errors(), user_tx(user.claims) as conn:
         _read_session(conn, session_id)
+        if not changes:
+            return _read_session(conn, session_id)
+        sets = ", ".join(f"{k} = %({k})s" for k in changes)
         done = conn.execute(
-            "update training_sessions set title = %s where id = %s returning id",
-            (body.title, session_id),
+            f"update training_sessions set {sets} where id = %(id)s returning id",
+            {**changes, "id": session_id},
         ).fetchone()
         if done is None:
             raise HTTPException(

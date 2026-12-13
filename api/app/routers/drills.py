@@ -29,6 +29,8 @@ class DrillCard(BaseModel):
     id: UUID
     slug: str | None
     name: str
+    # Korean name shown under the English one ("골리 5초 재개 → 아웃렛 패스")
+    name_ko: str | None
     purpose: str | None
     area: Area | None
     level: int | None
@@ -49,13 +51,17 @@ class DrillCard(BaseModel):
 class FamilyMember(BaseModel):
     id: UUID
     name: str
+    name_ko: str | None
     stage: Stage
     hand: HandOut | None
+    # for easy/hard versions: what changes ("라이드 없이 패스만 연습")
+    note: str | None
 
 
 class LinkedDrill(BaseModel):
     id: UUID
     name: str
+    name_ko: str | None
     purpose: str | None
     default_minutes: int
     level: int | None
@@ -75,9 +81,14 @@ class ThemeOut(BaseModel):
     sources: list[ThemeSource]
 
 
+class StepOut(BaseModel):
+    title: str | None
+    text: str
+
+
 class DrillDetail(DrillCard):
     setup: str | None
-    steps: list[str]
+    steps: list[StepOut]
     coaching_points: list[str]
     common_mistakes: list[str]
     cautions: str | None
@@ -96,7 +107,8 @@ class DrillDetail(DrillCard):
 
 
 _CARD = """
-select d.id, d.slug, d.name, d.purpose, d.area::text as area, d.level, d.stage::text as stage,
+select d.id, d.slug, d.name, d.name_ko, d.purpose, d.area::text as area, d.level,
+       d.stage::text as stage,
        d.hand::text as hand, d.base_drill_id, d.min_players, d.max_players, d.default_minutes,
        d.contact_level::text as contact_level, d.requires_goalie,
        coalesce(d.space_required, 'full') as space_required, d.gender_scope::text as gender_scope,
@@ -106,7 +118,23 @@ select d.id, d.slug, d.name, d.purpose, d.area::text as area, d.level, d.stage::
                where sd.drill_id = d.id and sd.user_id = auth.uid()) as saved
 """
 
-_LINKED = "d.id, d.name, d.purpose, d.default_minutes, d.level"
+_LINKED = "d.id, d.name, d.name_ko, d.purpose, d.default_minutes, d.level"
+
+
+def _steps(value: Any) -> list[dict[str, str | None]]:
+    """Steps are strings, or {"title", "text"} once a short title was written for them."""
+    out: list[dict[str, str | None]] = []
+    for v in value or []:
+        if isinstance(v, str):
+            out.append({"title": None, "text": v})
+        elif isinstance(v, dict) and (v.get("text") or v.get("description")):
+            out.append(
+                {
+                    "title": v.get("title") or None,
+                    "text": str(v.get("text") or v.get("description")),
+                }
+            )
+    return out
 
 
 def _texts(value: Any) -> list[str]:
@@ -156,7 +184,10 @@ def read_drill(drill_id: UUID, user: User) -> dict[str, Any]:
         if row is None:
             raise not_found("드릴")
         family = conn.execute(
-            """select id, name, stage::text as stage, hand::text as hand from drills
+            """select id, name, name_ko, stage::text as stage, hand::text as hand,
+                      case when stage <> 'standard'
+                           then coalesce(steps->0->>'text', steps->>0) end as note
+               from drills
                where is_reviewed and (id = %(f)s or base_drill_id = %(f)s)
                order by case stage when 'easy' then 0 when 'standard' then 1 else 2 end,
                         hand nulls first""",
@@ -200,7 +231,7 @@ def read_drill(drill_id: UUID, user: User) -> dict[str, Any]:
 
     return {
         **row,
-        "steps": _texts(row["steps"]),
+        "steps": _steps(row["steps"]),
         "coaching_points": _texts(row["coaching_points"]),
         "common_mistakes": _texts(row["common_mistakes"]),
         "family": family,

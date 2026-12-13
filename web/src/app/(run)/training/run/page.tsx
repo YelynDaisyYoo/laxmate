@@ -275,7 +275,10 @@ function Running({ run }: { run: Run }) {
                 <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary font-display text-[13px] font-bold text-primary-foreground">
                   {n + 1}
                 </span>
-                {s}
+                <span>
+                  {s.title ? <strong className="font-semibold">{s.title} · </strong> : null}
+                  {s.text}
+                </span>
               </li>
             ))}
           </ol>

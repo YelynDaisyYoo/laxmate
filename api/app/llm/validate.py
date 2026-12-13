@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.engine.rules import MIN_DRILL_MINUTES
-from app.engine.types import PHASES, Phase, PhaseBudgets, PlanItem
+from app.engine.types import Phase, PhaseBudgets, PlanItem, active_phases
 
 
 class ValidationFailed(Exception):
@@ -64,7 +64,7 @@ def validate_llm_plan(raw: Any, ctx: PlanCheckContext) -> list[PlanItem]:
     used: set[str] = set()
     items: list[PlanItem] = []
 
-    for phase in PHASES:
+    for phase in active_phases(ctx.budgets):
         entries = phases.get(phase)
         if not isinstance(entries, list) or not entries:
             raise ValidationFailed(f"{phase} 구간이 비어 있음")

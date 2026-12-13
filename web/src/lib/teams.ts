@@ -135,7 +135,7 @@ export function useJoinTeam() {
 
 export const LEAGUE_LABEL = { women: "여자", men: "남자" } as const;
 export const AFFILIATION_LABEL = { school: "학교", club: "클럽" } as const;
-export const LEVEL_LABEL = { beginner: "초급", intermediate: "중급", advanced: "상급" } as const;
+export const LEVEL_LABEL = { novice: "입문", beginner: "초급", intermediate: "중급", advanced: "상급" } as const;
 export const HAND_LABEL = { right: "오른손", left: "왼손" } as const;
 
 /** "여자 · 학교 · 경기 용인시" */

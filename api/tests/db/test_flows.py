@@ -522,6 +522,80 @@ def test_list_rename_and_delete_sessions(api):
     )
 
 
+def test_team_session_gets_a_game_phase_only_when_game_drills_fit(api):
+    team = {**V2, "player_count": 12, "total_minutes": 72, "max_contact": "limited"}
+    gen = api.post(
+        "/sessions/generate",
+        json={"conditions": team, "seed": 1, "use_llm": False},
+        headers=auth("yerin"),
+    ).json()
+    phases = [i["phase"] for i in gen["items"]]
+    assert "game" in phases and gen["budgets"]["game"] >= 8
+    assert phases == sorted(phases, key=["warmup", "main", "game", "cooldown"].index)
+    assert sum(i["minutes"] for i in gen["items"]) == 72
+    drills = {r["id"]: r for r in api.get("/drills", headers=auth("yerin")).json()}
+    assert all(
+        drills[i["drill_id"]]["area"] == "game" for i in gen["items"] if i["phase"] == "game"
+    )
+    # every team game drill has some contact: a no-contact session has no game phase
+    gen = api.post(
+        "/sessions/generate",
+        json={"conditions": {**team, "max_contact": "none"}, "seed": 1, "use_llm": False},
+        headers=auth("yerin"),
+    ).json()
+    assert "game" not in [i["phase"] for i in gen["items"]]
+    assert sum(i["minutes"] for i in gen["items"]) == 72
+    # a saved session keeps its game phase
+    items = [
+        {"drill_id": i["drill_id"], "phase": i["phase"], "minutes": i["minutes"]}
+        for i in api.post(
+            "/sessions/generate",
+            json={"conditions": team, "seed": 1, "use_llm": False},
+            headers=auth("yerin"),
+        ).json()["items"]
+    ]
+    s = api.post(
+        "/sessions",
+        json={"title": "게임 포함", "conditions": team, "items": items},
+        headers=auth("yerin"),
+    )
+    assert s.status_code == 201, s.text
+    assert "game" in [i["phase"] for i in s.json()["items"]]
+
+
+def test_novice_level_and_templates(api):
+    newcomer = auth("mina")
+    body = {"name": "박민아", "gender": "women", "experience": "novice", "dominant_hand": "right"}
+    assert api.put("/me/profile", json=body, headers=newcomer).status_code == 200
+    novice = {**V2, "experience": "novice"}
+    gen = api.post(
+        "/sessions/generate",
+        json={"conditions": novice, "seed": 2, "use_llm": False},
+        headers=newcomer,
+    )
+    assert gen.status_code == 200, gen.text
+    drills = {r["id"]: r for r in api.get("/drills", headers=newcomer).json()}
+    assert all((drills[i["drill_id"]]["level"] or 1) <= 2 for i in gen.json()["items"])
+    items = [
+        {"drill_id": i["drill_id"], "phase": i["phase"], "minutes": i["minutes"]}
+        for i in gen.json()["items"]
+    ]
+    s = api.post(
+        "/sessions",
+        json={"title": "기본 60분", "conditions": novice, "items": items},
+        headers=newcomer,
+    ).json()
+    assert s["is_template"] is False
+    r = api.patch(f"/sessions/{s['id']}", json={"is_template": True}, headers=newcomer)
+    assert (
+        r.status_code == 200
+        and r.json()["is_template"] is True
+        and r.json()["title"] == "기본 60분"
+    )
+    row = next(x for x in api.get("/sessions", headers=newcomer).json() if x["id"] == s["id"])
+    assert row["is_template"] is True and row["focus_areas"] == ["defense"]
+
+
 def test_drills_endpoint_sees_all_300(api):
     rows = api.get("/drills", headers=auth("outsider")).json()
     assert len(rows) == 300
@@ -538,16 +612,21 @@ def test_drill_detail_family_links_and_themes(api):
     d = api.get(f"/drills/{left['id']}", headers=auth("yerin"))
     assert d.status_code == 200, d.text
     d = d.json()
-    assert d["steps"] and all(isinstance(x, str) for x in d["steps"])
+    assert d["steps"] and all(isinstance(x["text"], str) and x["text"] for x in d["steps"])
     fam = {(m["stage"], m["hand"]) for m in d["family"]}
     assert ("standard", "left") in fam and len(d["family"]) >= 2
     assert all(m["id"] != d["id"] or m["hand"] == "left" for m in d["family"])
     assert d["themes"] and d["themes"][0]["sources"][0]["url"].startswith("https://")
     assert d["related_kind"] in ("pairs_with", "same_area")
     assert all(r["id"] != d["id"] for r in d["related"])
+    assert all(r["name_ko"] for r in rows)
+    assert d["name_ko"].endswith("(왼손)") and d["steps"][0]["title"] == "왼손 그립"
+    assert all(x["title"] for x in d["steps"])
     hard = next(r for r in rows if r["stage"] == "hard")
     h = api.get(f"/drills/{hard['id']}", headers=auth("yerin")).json()
     assert {m["stage"] for m in h["family"]} >= {"standard", "hard"}
+    assert next(m for m in h["family"] if m["stage"] == "hard")["note"]
+    assert next(m for m in h["family"] if m["stage"] == "standard")["note"] is None
     assert api.get(f"/drills/{uuid.uuid4()}", headers=auth("yerin")).status_code == 404
 
 

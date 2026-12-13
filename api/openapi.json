@@ -117,6 +117,7 @@
           },
           "experience": {
             "enum": [
+              "novice",
               "beginner",
               "intermediate",
               "advanced"
@@ -534,6 +535,17 @@
             "title": "Name",
             "type": "string"
           },
+          "name_ko": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ko"
+          },
           "purpose": {
             "anyOf": [
               {
@@ -594,6 +606,7 @@
           "id",
           "slug",
           "name",
+          "name_ko",
           "purpose",
           "area",
           "level",
@@ -788,6 +801,17 @@
             "title": "Name",
             "type": "string"
           },
+          "name_ko": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ko"
+          },
           "purpose": {
             "anyOf": [
               {
@@ -871,7 +895,7 @@
           },
           "steps": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/StepOut"
             },
             "title": "Steps",
             "type": "array"
@@ -888,6 +912,7 @@
           "id",
           "slug",
           "name",
+          "name_ko",
           "purpose",
           "area",
           "level",
@@ -948,6 +973,28 @@
             "title": "Name",
             "type": "string"
           },
+          "name_ko": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ko"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "stage": {
             "enum": [
               "easy",
@@ -961,8 +1008,10 @@
         "required": [
           "id",
           "name",
+          "name_ko",
           "stage",
-          "hand"
+          "hand",
+          "note"
         ],
         "title": "FamilyMember",
         "type": "object"
@@ -1240,6 +1289,17 @@
             "title": "Name",
             "type": "string"
           },
+          "name_ko": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ko"
+          },
           "purpose": {
             "anyOf": [
               {
@@ -1255,6 +1315,7 @@
         "required": [
           "id",
           "name",
+          "name_ko",
           "purpose",
           "default_minutes",
           "level"
@@ -1461,6 +1522,7 @@
             "enum": [
               "warmup",
               "main",
+              "game",
               "cooldown"
             ],
             "title": "Phase",
@@ -1512,6 +1574,7 @@
             "enum": [
               "warmup",
               "main",
+              "game",
               "cooldown"
             ],
             "title": "Phase",
@@ -2098,6 +2161,7 @@
           },
           "experience": {
             "enum": [
+              "novice",
               "beginner",
               "intermediate",
               "advanced"
@@ -2615,6 +2679,7 @@
             "enum": [
               "warmup",
               "main",
+              "game",
               "cooldown"
             ],
             "title": "Phase",
@@ -2833,6 +2898,7 @@
           },
           "experience": {
             "enum": [
+              "novice",
               "beginner",
               "intermediate",
               "advanced"
@@ -2902,6 +2968,7 @@
           },
           "experience": {
             "enum": [
+              "novice",
               "beginner",
               "intermediate",
               "advanced"
@@ -2996,6 +3063,7 @@
             "enum": [
               "warmup",
               "main",
+              "game",
               "cooldown"
             ],
             "title": "Phase",
@@ -3017,21 +3085,6 @@
           "phase"
         ],
         "title": "RegenerateIn",
-        "type": "object"
-      },
-      "RenameIn": {
-        "properties": {
-          "title": {
-            "maxLength": 60,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "title": "RenameIn",
         "type": "object"
       },
       "ResolveOut": {
@@ -3295,6 +3348,7 @@
             "enum": [
               "warmup",
               "main",
+              "game",
               "cooldown"
             ],
             "title": "Phase",
@@ -3353,6 +3407,7 @@
             "enum": [
               "warmup",
               "main",
+              "game",
               "cooldown"
             ],
             "title": "Phase",
@@ -3831,6 +3886,31 @@
         "title": "ScheduleRef",
         "type": "object"
       },
+      "ScheduleRefWithCount": {
+        "properties": {
+          "going_count": {
+            "title": "Going Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "start_at",
+          "going_count"
+        ],
+        "title": "ScheduleRefWithCount",
+        "type": "object"
+      },
       "SessionOut": {
         "properties": {
           "can_edit": {
@@ -3857,6 +3937,10 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "is_template": {
+            "title": "Is Template",
+            "type": "boolean"
           },
           "items": {
             "items": {
@@ -3906,6 +3990,7 @@
         "required": [
           "id",
           "title",
+          "is_template",
           "user_id",
           "team_id",
           "team_name",
@@ -3919,6 +4004,36 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "SessionPatch": {
+        "properties": {
+          "is_template": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Template"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "SessionPatch",
+        "type": "object"
+      },
       "SessionSummary": {
         "properties": {
           "can_edit": {
@@ -3929,20 +4044,59 @@
             "title": "Drill Count",
             "type": "integer"
           },
+          "focus_areas": {
+            "items": {
+              "enum": [
+                "fundamentals",
+                "offense",
+                "defense",
+                "agility",
+                "clear",
+                "ride",
+                "goalie",
+                "game",
+                "warmup_recovery",
+                "draw_faceoff"
+              ],
+              "type": "string"
+            },
+            "title": "Focus Areas",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
           },
+          "is_template": {
+            "title": "Is Template",
+            "type": "boolean"
+          },
           "last_schedule": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ScheduleRef"
+                "$ref": "#/components/schemas/ScheduleRefWithCount"
               },
               {
                 "type": "null"
               }
             ]
+          },
+          "max_contact": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "limited",
+                  "full"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Contact"
           },
           "next_schedule": {
             "anyOf": [
@@ -3992,6 +4146,9 @@
           "player_count",
           "drill_count",
           "can_edit",
+          "is_template",
+          "focus_areas",
+          "max_contact",
           "updated_at",
           "next_schedule",
           "last_schedule"
@@ -4076,6 +4233,31 @@
           "video_count"
         ],
         "title": "StatsOut",
+        "type": "object"
+      },
+      "StepOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "title",
+          "text"
+        ],
+        "title": "StepOut",
         "type": "object"
       },
       "TeamIn": {
@@ -6890,7 +7072,7 @@
         ]
       },
       "patch": {
-        "operationId": "rename_session_sessions__session_id__patch",
+        "operationId": "patch_session_sessions__session_id__patch",
         "parameters": [
           {
             "in": "path",
@@ -6907,7 +7089,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RenameIn"
+                "$ref": "#/components/schemas/SessionPatch"
               }
             }
           },
@@ -6940,7 +7122,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Rename Session",
+        "summary": "Patch Session",
         "tags": [
           "sessions"
         ]
