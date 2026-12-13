@@ -1,0 +1,85 @@
+"""v1 드릴 53개(검수 완료)를 v2 구조로 옮길 때 더하는 값.
+
+내용(목적·진행·주의)은 v1 그대로 두고 영역·난이도 단계·주제·준비·변형만 더한다.
+key: (영역, 난이도 1~5, 주제, 준비, 장비, 손 변형 여부, 쉬운 변형, 어려운 변형)
+"""
+
+V1 = {
+    # 워밍업·회복
+    "dynamic-warmup": ("warmup_recovery", 1, ["physical-literacy"], "코트 폭 하나를 쓰고 콘 2개로 출발·반환점을 표시", ["콘"], False,
+                       None, "마지막 두 왕복을 반응 출발(코치 손짓 방향)로 바꿈"),
+    "stick-warmup": ("warmup_recovery", 1, ["touches-both-hands"], "한 사람당 공 1개, 서로 2m 이상 떨어져 섬", ["공"], False, None, None),
+    "jog-line-passing": ("warmup_recovery", 2, ["touches-both-hands", "spacing-off-ball"], "두 줄로 서서 10m 간격 유지", ["공"], True, None, None),
+    "static-stretch": ("warmup_recovery", 1, ["safety-contact"], "평평한 곳에 둥글게 섬", [], False, None, None),
+    "cooldown-catch": ("warmup_recovery", 1, ["touches-both-hands"], "2인 1조, 15~20m 간격", ["공"], True, None, None),
+    "solo-cooldown-cradle": ("warmup_recovery", 1, ["touches-both-hands"], "코트 가장자리를 따라 걸을 공간", ["공"], True, None, None),
+    "team-review-cooldown": ("warmup_recovery", 1, ["player-led-thinking"], "둥글게 앉아 스트레칭하며 진행", [], False, None, None),
+    # 기본기
+    "partner-passing": ("fundamentals", 1, ["touches-both-hands"], "2인 1조, 8~10m 간격으로 마주 섬", ["공"], True,
+                        None, "패스마다 받는 사람이 좌우로 한 걸음씩 움직여 리드 패스로 바꿈"),
+    "wall-ball": ("fundamentals", 2, ["touches-both-hands"], "벽에서 4~5m 떨어져 섬", ["공", "벽"], True,
+                  "벽과 거리를 3m로 줄이고 오른손 위 패스만 반복", "세트마다 성공 개수를 세고 30초 안에 목표 개수를 채움"),
+    "scoop-and-go": ("fundamentals", 1, ["ground-balls"], "공 여러 개를 5m 간격으로 바닥에 놓음", ["공", "콘"], True, None,
+                     "줍는 순간 코치가 방향을 외치고 그쪽으로 빠져나감"),
+    "star-drill": ("fundamentals", 3, ["touches-both-hands", "spacing-off-ball"], "콘 5개로 별 모양, 콘마다 1~2명", ["공", "콘"], True,
+                   "패스 후 따라가지 않고 제자리에서 받기만 함", "공 2개를 동시에 돌림"),
+    "partner-roll-scoop": ("fundamentals", 1, ["ground-balls"], "2인 1조, 5m 간격", ["공"], True, None, None),
+    "moving-wall-ball": ("fundamentals", 3, ["touches-both-hands"], "벽 앞을 좌우로 5m 움직일 공간", ["공", "벽"], True, None, None),
+    "one-hand-catch": ("fundamentals", 2, ["touches-both-hands"], "벽 또는 파트너와 6m 간격", ["공"], True, None, None),
+    "solo-gb-change": ("fundamentals", 2, ["ground-balls", "physical-literacy"], "콘 4개로 사각형, 가운데 공", ["공", "콘"], True, None, None),
+    "gb-battle": ("fundamentals", 3, ["ground-balls", "safety-contact"], "공 1개를 가운데 두고 양쪽 5m 뒤에서 출발", ["공"], False,
+                  "상대 없이 시간 재기로 줍고 빠져나감", None),
+    "gb-two-v-one": ("fundamentals", 3, ["ground-balls", "progressive-numbers"], "공 1개, 같은 팀 2명과 상대 1명이 5m 뒤", ["공"], False, None, None),
+    "gb-three-man": ("fundamentals", 4, ["ground-balls", "transition-four-phases"], "공 1개, 3명이 원을 그리며 대기", ["공", "콘"], False, None, None),
+    # 공격
+    "spot-shooting": ("offense", 2, ["touches-both-hands"], "골대 앞 5곳에 콘, 공 바구니", ["공", "콘", "골대"], True,
+                      "가까운 3곳만 쓰고 고정 자세로 슛", "콘마다 2초 안에 슛, 놓치면 다음 콘으로"),
+    "dodge-shoot": ("offense", 3, ["touches-both-hands"], "골대에서 12m 지점에 콘 2개", ["공", "콘", "골대"], True, None,
+                    "콘 대신 수동 수비수 1명을 세움"),
+    "fake-shoot": ("offense", 4, ["touches-both-hands"], "골대 앞 6~8m, 패스해 줄 파트너", ["공", "골대"], True, None, None),
+    "one-v-one-goal": ("offense", 3, ["progressive-numbers", "safety-contact"], "골대에서 15m, 공격·수비 두 줄", ["공", "골대"], False,
+                       None, "공격에게 7초 제한을 둠"),
+    "give-and-go": ("offense", 2, ["spacing-off-ball"], "골대 앞 반원에 2인 1조", ["공", "골대"], True, None,
+                    "수비수 1명이 패스한 사람을 따라감"),
+    "three-v-two-half": ("offense", 3, ["progressive-numbers", "spacing-off-ball", "shot-clock-decisions"], "하프 코트, 공격 3 수비 2", ["공", "골대", "조끼"], False,
+                         "수비 2명은 스틱만 들고 손을 쓰지 않음", "공격 시간 15초 제한"),
+    "pick-and-roll": ("offense", 3, ["spacing-off-ball"], "골대 앞 중앙, 공격 2 수비 2", ["공", "골대"], False, None, None),
+    "four-v-three": ("offense", 4, ["progressive-numbers", "shot-clock-decisions"], "하프 코트, 공격 4 수비 3", ["공", "골대", "조끼"], False, None, None),
+    "cone-split-dodge": ("offense", 1, ["touches-both-hands"], "콘 5개를 지그재그로 3m 간격", ["공", "콘"], True, None,
+                         "콘 사이 간격을 2m로 줄이고 시간을 잼"),
+    "roll-face-dodge": ("offense", 3, ["touches-both-hands"], "콘 2개를 4m 간격", ["공", "콘"], True, None, None),
+    "quick-stick-finish": ("offense", 4, ["touches-both-hands", "shot-clock-decisions"], "골대 옆 패서 1명, 슈터 줄", ["공", "골대"], True, None, None),
+    # 수비
+    "defense-footwork": ("defense", 1, ["defensive-footwork", "physical-literacy"], "콘 4개로 5m 사각형", ["콘"], False,
+                         None, "코치 손짓 방향을 보고 반응해 드롭스텝"),
+    "one-v-one-box": ("defense", 3, ["defensive-footwork", "safety-contact"], "콘 4개로 8m 사각형", ["공", "콘"], False,
+                      "공격은 걷는 속도로만 움직임", None),
+    "mirror-drill": ("defense", 2, ["defensive-footwork", "physical-literacy"], "2인 1조, 콘 2개 사이 5m", ["콘"], False, None, None),
+    "closeout": ("defense", 2, ["defensive-footwork"], "공격 줄과 수비 줄이 10m 간격", ["공", "콘"], False, None,
+                 "닫고 난 뒤 공격이 바로 한 번 돌파를 시도함"),
+    "passing-lane-defense": ("defense", 2, ["defensive-footwork", "spacing-off-ball"], "공격 2명이 10m 간격, 수비 1명", ["공"], False, None, None),
+    "slide-recover": ("defense", 4, ["defensive-footwork", "progressive-numbers"], "하프 코트, 3대3", ["공", "골대", "조끼"], False, None, None),
+    "solo-defense-stick": ("defense", 1, ["defensive-footwork"], "벽이나 거울 앞 2m 공간", [], False, None, None),
+    # 게임형
+    "keep-away": ("game", 3, ["small-sided-games", "spacing-off-ball"], "15m 사각형, 공격 4 수비 2", ["공", "콘", "조끼"], False,
+                  "사각형을 20m로 넓힘", "사각형을 10m로 줄이고 3초 안에 패스"),
+    "shot-clock-3v3": ("game", 4, ["small-sided-games", "shot-clock-decisions"], "하프 코트, 3대3, 30초 타이머", ["공", "골대", "조끼", "타이머"], False, None, None),
+    "sixes-scrimmage": ("game", 5, ["small-sided-games", "transition-four-phases", "goalie-restart", "shot-clock-decisions"], "식시즈 경기장 전체, 6대6", ["공", "골대", "조끼", "타이머"], False, None, None),
+    # 어질리티·컨디셔닝
+    "shuttle-cradle": ("agility", 1, ["physical-literacy", "touches-both-hands"], "콘 3개를 5m 간격", ["공", "콘"], True, None, None),
+    "interval-cradle-sprint": ("agility", 3, ["physical-literacy"], "하프 코트 길이, 콘 2개", ["공", "콘"], True, None, None),
+    # 클리어
+    "two-v-one": ("clear", 3, ["progressive-numbers", "transition-four-phases"], "하프 코트, 공격 2 수비 1", ["공", "골대"], False, None, None),
+    "three-two-flow": ("clear", 4, ["transition-four-phases", "progressive-numbers"], "코트 전체, 3대2 후 2대1로 이어짐", ["공", "골대"], False, None, None),
+    "outlet-run-catch": ("clear", 2, ["transition-four-phases", "goalie-restart"], "골대 옆 패서, 사이드라인 쪽 러너 줄", ["공"], True, None, None),
+    "one-v-zero-clear": ("clear", 1, ["transition-four-phases", "physical-literacy"], "코트 전체, 한쪽 골대에서 출발", ["공", "골대"], True, None, None),
+    "two-v-one-clear": ("clear", 3, ["transition-four-phases", "progressive-numbers"], "코트 전체, 클리어 2 라이드 1", ["공", "골대"], False, None, None),
+    "scoop-outlet": ("clear", 2, ["ground-balls", "transition-four-phases"], "공을 바닥에 두고 2인 1조", ["공"], True, None, None),
+    "goal-restart-transition": ("clear", 4, ["goalie-restart", "transition-four-phases"], "코트 전체, 골리 포함 3대3 이상", ["공", "골대", "조끼", "타이머"], False, None, None),
+    # 골리
+    "goalie-warmup": ("goalie", 1, ["safety-contact"], "골대 앞 8m, 슈터 1명", ["공", "골대", "골리 장비"], False, None, None),
+    "goalie-arc-steps": ("goalie", 1, ["physical-literacy"], "골대 앞 반원", ["골대", "골리 장비"], False, None, None),
+    "goalie-wall-reaction": ("goalie", 2, ["touches-both-hands"], "벽에서 3m", ["공", "벽", "골리 장비"], False, None, None),
+    "goalie-outlet": ("goalie", 3, ["goalie-restart", "transition-four-phases"], "골대와 사이드라인 쪽 러너 2명", ["공", "골대", "골리 장비"], False, None, None),
+    "goalie-crease-quick": ("goalie", 4, ["safety-contact"], "골대 앞 4~5m", ["공", "골대", "골리 장비"], False, None, None),
+}
