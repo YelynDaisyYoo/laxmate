@@ -112,6 +112,6 @@ select area, count(*) from drills group by 1 order by 1;
 select count(*) filter (where is_reviewed) approved, count(*) filter (where not is_reviewed) draft from drills;
 set role authenticated;
 select as_user('00000000-0000-0000-0000-00000000000a');
-\echo -- signed-in user sees approved drills only (53)
+\echo -- signed-in user sees approved drills only (300)
 select count(*) visible_drills from drills;
 reset role;

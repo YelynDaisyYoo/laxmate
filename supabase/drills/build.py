@@ -24,6 +24,8 @@ AREA_KO = {"fundamentals": "기본기", "offense": "공격", "defense": "수비"
 SKILLS = ["워밍업", "쿨다운", "스틱워크", "패스·캐치", "그라운드볼", "슈팅", "1:1 공격", "1:1 수비", "트랜지션",
           "팀 공격", "골리", "컨디셔닝", "라이드", "드로우·페이스오프", "오프볼 움직임"]
 BUCKETS = [("1인", 1, 1), ("2~3인", 2, 3), ("4~6인", 4, 6), ("7인 이상", 7, 99)]
+# 2026-12-13 사용자가 300개 전체 승인. 새로 추가하는 드릴은 다시 "draft"로 시작하도록 바꿀 것
+NEW_REVIEW = "approved"
 LEVEL_TO_DIFF = {1: "beginner", 2: "beginner", 3: "intermediate", 4: "advanced", 5: "advanced"}
 
 
@@ -51,14 +53,14 @@ def new_bases():
         for v in vars(mod).values():
             if isinstance(v, list) and v and isinstance(v[0], dict) and "key" in v[0]:
                 for d in v:
-                    out.append(dict(d, review="draft", origin="v2", cautions=None))
+                    out.append(dict(d, review=NEW_REVIEW, origin="v2", cautions=None))
     return out
 
 
 def make_variant(base, kind):
     v = {k: val for k, val in base.items() if k not in ("e", "h", "pairs")}
     v["base_key"] = base["key"]
-    v["review"] = "draft"
+    v["review"] = NEW_REVIEW
     v["origin"] = "variant"
     v["from_v1"] = base["origin"] == "v1"
     if kind == "left":
@@ -215,7 +217,7 @@ def arr(xs):
 def to_sql(drills):
     L = ["-- 자동 생성: supabase/drills/build.py (직접 고치지 말고 drills/*.py를 고친 뒤 다시 빌드)",
          "-- 0006_drill_model_v2.sql 다음에 실행. 여러 번 실행해도 안전(같은 id로 덮어씀).",
-         "-- v1 드릴 53개는 승인 상태를 유지하고, 새 드릴과 변형은 모두 draft(검수 전)로 들어감.",
+         "-- 300개 모두 승인 상태로 들어감(2026-12-13 사용자 검수·승인).",
          "begin;", ""]
     L.append("insert into drill_sources (key, country, org, title, url, note) values")
     L.append(",\n".join(f"  ({q(s[0])}, {q(s[1])}, {q(s[2])}, {q(s[3])}, {q(s[4])}, {q(s[5])})" for s in SOURCES))
@@ -276,7 +278,7 @@ def to_review(drills):
     L = ["# 드릴 300개 검수 목록", "",
          "자동 생성 파일(`build.py`). 고칠 때는 `new_a.py`·`new_b.py`·`new_c.py`·`v1_map.py`를 수정하고 다시 빌드.", "",
          f"- 승인(v1): {cnt_review['approved']}개 / 검수 전(draft): {cnt_review['draft']}개",
-         "- draft는 승인 전까지 훈련 생성에 쓰이지 않음 (`review_status`를 `approved`로 바꾸면 사용)",
+         "- 2026-12-13 사용자가 300개 전체를 승인함. 승인된 드릴만 훈련 생성에 쓰임",
          "- 특히 확인: 접촉 수준(`limited`/`full`), 남자·여자 전용 드릴, 골리 드릴의 안전 문구", "",
          "## 근거 주제", ""]
     src = {s[0]: s for s in SOURCES}
