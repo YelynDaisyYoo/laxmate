@@ -13,15 +13,64 @@ export interface paths {
         };
         /**
          * List Drills
-         * @description First end-to-end path: browser token -> API -> Postgres (with RLS) -> JSON.
-         *
-         *     The response shape is the v1 `drills` table as-is. It becomes a typed model when the
-         *     v2 drill content model lands (step B2).
+         * @description Every reviewed drill (RLS hides the rest), base drills first, then by name.
          */
         get: operations["list_drills_drills_get"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drills/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Saved Ids */
+        get: operations["saved_ids_drills_saved_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drills/{drill_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Drill */
+        get: operations["read_drill_drills__drill_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/drills/{drill_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Drill */
+        put: operations["save_drill_drills__drill_id__save_put"];
+        post?: never;
+        /** Unsave Drill */
+        delete: operations["unsave_drill_drills__drill_id__save_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -294,10 +343,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Sessions
+         * @description Without team_id: my personal sessions. With it: that team's saved sessions.
+         */
+        get: operations["list_sessions_sessions_get"];
         put?: never;
         /** Save Session */
         post: operations["save_session_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sessions/alternatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Alternatives
+         * @description 비슷한 드릴로 교체: drills that fit the same conditions and slot, most similar first.
+         */
+        post: operations["alternatives_sessions_alternatives_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -325,6 +398,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sessions/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rebuild Draft
+         * @description 나머지 다시 만들기 on a draft: every phase is rebuilt around its locked drills.
+         *
+         *     Nothing is saved; the app keeps editing the result and saves it when the user does.
+         */
+        post: operations["rebuild_draft_sessions_rebuild_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sessions/{session_id}": {
         parameters: {
             query?: never;
@@ -336,10 +431,12 @@ export interface paths {
         get: operations["read_session_sessions__session_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Session */
+        delete: operations["delete_session_sessions__session_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rename Session */
+        patch: operations["rename_session_sessions__session_id__patch"];
         trace?: never;
     };
     "/sessions/{session_id}/items": {
@@ -555,6 +652,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AlternativesIn */
+        AlternativesIn: {
+            conditions: components["schemas"]["ConditionsIn"];
+            /**
+             * Count
+             * @default 3
+             */
+            count: number;
+            /** Index */
+            index: number;
+            /** Items */
+            items: components["schemas"]["SavedItemIn"][];
+        };
         /** CodeIn */
         CodeIn: {
             /** Code */
@@ -567,10 +677,18 @@ export interface components {
             /** Balls Available */
             balls_available: number;
             /**
+             * Dominant Hand
+             * @default right
+             * @enum {string}
+             */
+            dominant_hand: "right" | "left";
+            /**
              * Experience
              * @enum {string}
              */
             experience: "beginner" | "intermediate" | "advanced";
+            /** Focus Areas */
+            focus_areas?: ("fundamentals" | "offense" | "defense" | "agility" | "clear" | "ride" | "goalie" | "game" | "warmup_recovery" | "draw_faceoff")[];
             /**
              * Format
              * @default sixes
@@ -586,6 +704,13 @@ export interface components {
             goals_available: number;
             /** Has Goalie */
             has_goalie: boolean;
+            /**
+             * Include Weak Hand
+             * @default false
+             */
+            include_weak_hand: boolean;
+            /** Max Contact */
+            max_contact?: ("none" | "limited" | "full") | null;
             /** Player Count */
             player_count: number;
             /**
@@ -649,6 +774,166 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** DrillCard */
+        DrillCard: {
+            /** Area */
+            area: ("fundamentals" | "offense" | "defense" | "agility" | "clear" | "ride" | "goalie" | "game" | "warmup_recovery" | "draw_faceoff") | null;
+            /** Base Drill Id */
+            base_drill_id: string | null;
+            /**
+             * Contact Level
+             * @enum {string}
+             */
+            contact_level: "none" | "limited" | "full";
+            /** Default Minutes */
+            default_minutes: number;
+            /**
+             * Gender Scope
+             * @enum {string}
+             */
+            gender_scope: "common" | "men" | "women";
+            /** Hand */
+            hand: ("right" | "left") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Level */
+            level: number | null;
+            /** Max Players */
+            max_players: number;
+            /** Min Players */
+            min_players: number;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string | null;
+            /** Requires Goalie */
+            requires_goalie: boolean;
+            /** Saved */
+            saved: boolean;
+            /** Skills */
+            skills: string[];
+            /** Slug */
+            slug: string | null;
+            /**
+             * Space Required
+             * @enum {string}
+             */
+            space_required: "small" | "half" | "full";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "easy" | "standard" | "hard";
+        };
+        /** DrillDetail */
+        DrillDetail: {
+            /** Animation */
+            animation: {
+                [key: string]: unknown;
+            } | null;
+            /** Area */
+            area: ("fundamentals" | "offense" | "defense" | "agility" | "clear" | "ride" | "goalie" | "game" | "warmup_recovery" | "draw_faceoff") | null;
+            /** Balls Required */
+            balls_required: number;
+            /** Base Drill Id */
+            base_drill_id: string | null;
+            /** Cautions */
+            cautions: string | null;
+            /** Coaching Points */
+            coaching_points: string[];
+            /** Common Mistakes */
+            common_mistakes: string[];
+            /**
+             * Contact Level
+             * @enum {string}
+             */
+            contact_level: "none" | "limited" | "full";
+            /** Default Minutes */
+            default_minutes: number;
+            /** Easier */
+            easier: components["schemas"]["LinkedDrill"][];
+            /** Equipment */
+            equipment: string[];
+            /** Family */
+            family: components["schemas"]["FamilyMember"][];
+            /**
+             * Gender Scope
+             * @enum {string}
+             */
+            gender_scope: "common" | "men" | "women";
+            /** Goals Required */
+            goals_required: number;
+            /** Hand */
+            hand: ("right" | "left") | null;
+            /** Harder */
+            harder: components["schemas"]["LinkedDrill"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Level */
+            level: number | null;
+            /** Max Players */
+            max_players: number;
+            /** Min Players */
+            min_players: number;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string | null;
+            /** Related */
+            related: components["schemas"]["LinkedDrill"][];
+            /**
+             * Related Kind
+             * @enum {string}
+             */
+            related_kind: "pairs_with" | "same_area";
+            /** Requires Goalie */
+            requires_goalie: boolean;
+            /** Saved */
+            saved: boolean;
+            /** Setup */
+            setup: string | null;
+            /** Skills */
+            skills: string[];
+            /** Slug */
+            slug: string | null;
+            /**
+             * Space Required
+             * @enum {string}
+             */
+            space_required: "small" | "half" | "full";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "easy" | "standard" | "hard";
+            /** Steps */
+            steps: string[];
+            /** Themes */
+            themes: components["schemas"]["ThemeOut"][];
+        };
+        /** FamilyMember */
+        FamilyMember: {
+            /** Hand */
+            hand: ("right" | "left") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "easy" | "standard" | "hard";
         };
         /** GenerateIn */
         GenerateIn: {
@@ -734,6 +1019,22 @@ export interface components {
         LinkIn: {
             /** Url */
             url: string;
+        };
+        /** LinkedDrill */
+        LinkedDrill: {
+            /** Default Minutes */
+            default_minutes: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Level */
+            level: number | null;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string | null;
         };
         /** LiveLookupOut */
         LiveLookupOut: {
@@ -1058,6 +1359,19 @@ export interface components {
              */
             player_role: "field" | "goalie";
         };
+        /** RebuildIn */
+        RebuildIn: {
+            conditions: components["schemas"]["ConditionsIn"];
+            /** Items */
+            items: components["schemas"]["SavedItemIn"][];
+            /** Seed */
+            seed?: number | null;
+        };
+        /** RebuildOut */
+        RebuildOut: {
+            /** Items */
+            items: components["schemas"]["SavedItemOut"][];
+        };
         /** RegenerateIn */
         RegenerateIn: {
             /**
@@ -1067,6 +1381,11 @@ export interface components {
             phase: "warmup" | "main" | "cooldown";
             /** Seed */
             seed?: number | null;
+        };
+        /** RenameIn */
+        RenameIn: {
+            /** Title */
+            title: string;
         };
         /** RsvpIn */
         RsvpIn: {
@@ -1154,6 +1473,32 @@ export interface components {
              */
             source: "generated" | "picked" | "swapped";
         };
+        /** SavedItemOut */
+        SavedItemOut: {
+            /** Coaching Point */
+            coaching_point: string | null;
+            /**
+             * Drill Id
+             * Format: uuid
+             */
+            drill_id: string;
+            /** Drill Name */
+            drill_name: string;
+            /** Is Locked */
+            is_locked: boolean;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "warmup" | "main" | "cooldown";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "generated" | "picked" | "swapped";
+        };
         /** ScheduleIn */
         ScheduleIn: {
             /** End At */
@@ -1216,6 +1561,8 @@ export interface components {
             rsvp_deadline: string | null;
             /** Session Id */
             session_id: string | null;
+            /** Session Title */
+            session_title?: string | null;
             /**
              * Start At
              * Format: date-time
@@ -1256,6 +1603,85 @@ export interface components {
             title?: string | null;
             /** Type */
             type?: ("training" | "friendly" | "match" | "etc") | null;
+        };
+        /** ScheduleRef */
+        ScheduleRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /** Can Edit */
+            can_edit: boolean;
+            conditions: components["schemas"]["ConditionsIn"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Generated By
+             * @enum {string}
+             */
+            generated_by: "rule" | "rule_llm";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["SavedItemOut"][];
+            /** Team Id */
+            team_id: string | null;
+            /** Team Name */
+            team_name: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** SessionSummary */
+        SessionSummary: {
+            /** Can Edit */
+            can_edit: boolean;
+            /** Drill Count */
+            drill_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            last_schedule: components["schemas"]["ScheduleRef"] | null;
+            next_schedule: components["schemas"]["ScheduleRef"] | null;
+            /** Player Count */
+            player_count: number;
+            /** Team Id */
+            team_id: string | null;
+            /** Title */
+            title: string;
+            /** Total Minutes */
+            total_minutes: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** TeamIn */
         TeamIn: {
@@ -1348,6 +1774,28 @@ export interface components {
             /** Requires Approval */
             requires_approval?: boolean | null;
         };
+        /** ThemeOut */
+        ThemeOut: {
+            /** Description */
+            description: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Sources */
+            sources: components["schemas"]["ThemeSource"][];
+        };
+        /** ThemeSource */
+        ThemeSource: {
+            /** Country */
+            country: string;
+            /** Org */
+            org: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1411,10 +1859,7 @@ export type $defs = Record<string, never>;
 export interface operations {
     list_drills_drills_get: {
         parameters: {
-            query?: {
-                limit?: number;
-                offset?: number;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1427,10 +1872,108 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["DrillCard"][];
                 };
+            };
+        };
+    };
+    saved_ids_drills_saved_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    read_drill_drills__drill_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrillDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_drill_drills__drill_id__save_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsave_drill_drills__drill_id__save_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2021,6 +2564,37 @@ export interface operations {
             };
         };
     };
+    list_sessions_sessions_get: {
+        parameters: {
+            query?: {
+                team_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     save_session_sessions_post: {
         parameters: {
             query?: never;
@@ -2040,9 +2614,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alternatives_sessions_alternatives_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlternativesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Validation Error */
@@ -2089,6 +2694,39 @@ export interface operations {
             };
         };
     };
+    rebuild_draft_sessions_rebuild_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RebuildIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RebuildOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_session_sessions__session_id__get: {
         parameters: {
             query?: never;
@@ -2106,9 +2744,71 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_session_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_session_sessions__session_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
                 };
             };
             /** @description Validation Error */
@@ -2143,9 +2843,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SessionOut"];
                 };
             };
             /** @description Validation Error */
@@ -2180,9 +2878,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SessionOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarDays, CalendarPlus, MapPin, Pencil, Share2, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronRight, Dumbbell, MapPin, Pencil, Share2, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Attendance } from "@/components/schedule/attendance";
@@ -142,6 +143,16 @@ function Detail({ s }: { s: Schedule }) {
           <span className="text-[15px] leading-[22px]">{eventWhen(s.start_at, s.end_at)}</span>
         </div>
         <PlaceLine s={s} />
+        {s.session_id && s.session_title ? (
+          <Link
+            href={`/training/build?id=${s.session_id}`}
+            className="-mx-1 flex items-center gap-2.5 rounded-md px-1 py-1 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Dumbbell aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 truncate text-[15px] leading-[22px] font-semibold">{s.session_title}</span>
+            <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+          </Link>
+        ) : null}
         {s.memo ? <p className="text-[13px] leading-[18px] whitespace-pre-line text-muted-foreground">{s.memo}</p> : null}
       </section>
 

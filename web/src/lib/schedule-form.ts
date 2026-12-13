@@ -12,6 +12,8 @@ export type ScheduleForm = {
   deadlineDate: string;
   deadlineTime: string;
   place: { id: string; name: string; kakao_place_id: string | null } | null;
+  /** the training plan this schedule runs (팀 훈련·훈련만) */
+  sessionId: string | null;
 };
 
 export const emptyScheduleForm = (date: string): ScheduleForm => ({
@@ -24,6 +26,7 @@ export const emptyScheduleForm = (date: string): ScheduleForm => ({
   deadlineDate: "",
   deadlineTime: "18:00",
   place: null,
+  sessionId: null,
 });
 
 /** Same rules as the server, plus the deadline must come before the start. */
@@ -50,5 +53,6 @@ export function toScheduleBody(f: ScheduleForm, teamId: string | null) {
     place_id: f.place?.id ?? null,
     memo: f.memo.trim() || null,
     rsvp_deadline: teamId && f.deadlineDate ? fromInputs(f.deadlineDate, f.deadlineTime || "23:59") : null,
+    session_id: f.type === "training" ? f.sessionId : null,
   };
 }
