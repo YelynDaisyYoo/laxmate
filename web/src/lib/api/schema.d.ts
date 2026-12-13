@@ -897,8 +897,6 @@ export interface components {
             min_players: number;
             /** Name */
             name: string;
-            /** Name Ko */
-            name_ko: string | null;
             /** Purpose */
             purpose: string | null;
             /** Requires Goalie */
@@ -975,8 +973,6 @@ export interface components {
             min_players: number;
             /** Name */
             name: string;
-            /** Name Ko */
-            name_ko: string | null;
             /** Purpose */
             purpose: string | null;
             /** Related */
@@ -1022,8 +1018,6 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-            /** Name Ko */
-            name_ko: string | null;
             /** Note */
             note: string | null;
             /**
@@ -1147,8 +1141,6 @@ export interface components {
             level: number | null;
             /** Name */
             name: string;
-            /** Name Ko */
-            name_ko: string | null;
             /** Purpose */
             purpose: string | null;
         };

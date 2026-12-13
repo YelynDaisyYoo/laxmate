@@ -535,17 +535,6 @@
             "title": "Name",
             "type": "string"
           },
-          "name_ko": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name Ko"
-          },
           "purpose": {
             "anyOf": [
               {
@@ -606,7 +595,6 @@
           "id",
           "slug",
           "name",
-          "name_ko",
           "purpose",
           "area",
           "level",
@@ -801,17 +789,6 @@
             "title": "Name",
             "type": "string"
           },
-          "name_ko": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name Ko"
-          },
           "purpose": {
             "anyOf": [
               {
@@ -912,7 +889,6 @@
           "id",
           "slug",
           "name",
-          "name_ko",
           "purpose",
           "area",
           "level",
@@ -973,17 +949,6 @@
             "title": "Name",
             "type": "string"
           },
-          "name_ko": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name Ko"
-          },
           "note": {
             "anyOf": [
               {
@@ -1008,7 +973,6 @@
         "required": [
           "id",
           "name",
-          "name_ko",
           "stage",
           "hand",
           "note"
@@ -1289,17 +1253,6 @@
             "title": "Name",
             "type": "string"
           },
-          "name_ko": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name Ko"
-          },
           "purpose": {
             "anyOf": [
               {
@@ -1315,7 +1268,6 @@
         "required": [
           "id",
           "name",
-          "name_ko",
           "purpose",
           "default_minutes",
           "level"

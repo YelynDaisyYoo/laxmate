@@ -29,8 +29,6 @@ class DrillCard(BaseModel):
     id: UUID
     slug: str | None
     name: str
-    # Korean name shown under the English one ("골리 5초 재개 → 아웃렛 패스")
-    name_ko: str | None
     purpose: str | None
     area: Area | None
     level: int | None
@@ -51,7 +49,6 @@ class DrillCard(BaseModel):
 class FamilyMember(BaseModel):
     id: UUID
     name: str
-    name_ko: str | None
     stage: Stage
     hand: HandOut | None
     # for easy/hard versions: what changes ("라이드 없이 패스만 연습")
@@ -61,7 +58,6 @@ class FamilyMember(BaseModel):
 class LinkedDrill(BaseModel):
     id: UUID
     name: str
-    name_ko: str | None
     purpose: str | None
     default_minutes: int
     level: int | None
@@ -107,7 +103,7 @@ class DrillDetail(DrillCard):
 
 
 _CARD = """
-select d.id, d.slug, d.name, d.name_ko, d.purpose, d.area::text as area, d.level,
+select d.id, d.slug, d.name, d.purpose, d.area::text as area, d.level,
        d.stage::text as stage,
        d.hand::text as hand, d.base_drill_id, d.min_players, d.max_players, d.default_minutes,
        d.contact_level::text as contact_level, d.requires_goalie,
@@ -118,7 +114,7 @@ select d.id, d.slug, d.name, d.name_ko, d.purpose, d.area::text as area, d.level
                where sd.drill_id = d.id and sd.user_id = auth.uid()) as saved
 """
 
-_LINKED = "d.id, d.name, d.name_ko, d.purpose, d.default_minutes, d.level"
+_LINKED = "d.id, d.name, d.purpose, d.default_minutes, d.level"
 
 
 def _steps(value: Any) -> list[dict[str, str | None]]:
@@ -184,7 +180,7 @@ def read_drill(drill_id: UUID, user: User) -> dict[str, Any]:
         if row is None:
             raise not_found("드릴")
         family = conn.execute(
-            """select id, name, name_ko, stage::text as stage, hand::text as hand,
+            """select id, name, stage::text as stage, hand::text as hand,
                       case when stage <> 'standard'
                            then coalesce(steps->0->>'text', steps->>0) end as note
                from drills

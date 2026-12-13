@@ -619,8 +619,7 @@ def test_drill_detail_family_links_and_themes(api):
     assert d["themes"] and d["themes"][0]["sources"][0]["url"].startswith("https://")
     assert d["related_kind"] in ("pairs_with", "same_area")
     assert all(r["id"] != d["id"] for r in d["related"])
-    assert all(r["name_ko"] for r in rows)
-    assert d["name_ko"].endswith("(왼손)") and d["steps"][0]["title"] == "왼손 그립"
+    assert d["steps"][0]["title"] == "왼손 그립"
     assert all(x["title"] for x in d["steps"])
     hard = next(r for r in rows if r["stage"] == "hard")
     h = api.get(f"/drills/{hard['id']}", headers=auth("yerin")).json()

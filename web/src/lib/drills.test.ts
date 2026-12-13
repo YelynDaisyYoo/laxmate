@@ -6,7 +6,6 @@ const base: DrillCard = {
   id: "a",
   slug: "a",
   name: "Outlet Ladder",
-  name_ko: "아웃렛 사다리",
   purpose: "골리 아웃렛 패스",
   area: "clear",
   level: 2,

@@ -15,7 +15,7 @@ Supabase Postgres. 마이그레이션은 `supabase/migrations/`에 순서대로 
 | `0011_session_form_v2.sql` | 새 훈련 폼 조건(집중 영역 최대 2개, 접촉 수준, 약한 손 포함, 주 사용 손, 경험 수준)을 훈련에 저장. 부분 재생성이 같은 조건으로 돌아가게 함 |
 | `0009_revoke_anon.sql` | 로그인하지 않은 사용자(anon)와 PUBLIC의 테이블 권한을 모두 거둠. 자동 권한 부여가 켜진 프로젝트에서 새 테이블에 다시 붙지 않게 기본 권한도 바꿈 |
 | `0012_logs_v2.sql` | 훈련 기록이 그때의 드릴·구간·시간을 직접 남김(훈련을 고쳐도 기록이 지워지지 않음), 기록에 팀·일정·진행 시간·오프라인 키 추가, 피드백은 기록당 하나(근거 기록 수, 규칙/LLM) |
-| `0013_levels_game_names_templates.sql` | 실력 4단계(입문 추가), 게임 구간, 드릴 한글 이름(`name_ko`), 훈련 템플릿(`is_template`). 드릴 한글 이름·단계 제목 데이터는 `seed/drills_ko.sql`(운영 DB는 `drills_ko_part1~3.sql`) |
+| `0013_levels_game_names_templates.sql` | 실력 4단계(입문 추가), 게임 구간, 진행 방법 단계 제목, 훈련 템플릿(`is_template`). 단계 제목 데이터는 `seed/drills_ko.sql`(운영 DB는 `drills_ko_part1~3.sql`) |
 | `0008_places_kakao_ids.sql` | 장소를 카카오 규정에 맞게: 주소·좌표 열 삭제, `kakao_place_id`·`search_query`·팀이 적은 `name`만 저장 |
 
 ## 관계도
