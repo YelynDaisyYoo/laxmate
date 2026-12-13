@@ -2,6 +2,7 @@
 
 import { ChevronRight, Dumbbell, Plus } from "lucide-react";
 import Link from "next/link";
+import { InstallCard } from "@/components/shell/install-card";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import type { SessionSummary } from "@/lib/api/types";
@@ -104,6 +105,8 @@ export default function Page() {
       >
         <Plus aria-hidden className="size-5" />새 훈련 만들기
       </Link>
+
+      <InstallCard />
 
       {me.isPending || list.isPending ? (
         <Loading />

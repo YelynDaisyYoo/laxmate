@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarDays, CalendarPlus, ChevronRight, Dumbbell, MapPin, Pencil, Share2, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronRight, Dumbbell, MapPin, Pencil, Play, Plus, Share2, Trash2 } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -15,6 +16,8 @@ import type { RsvpStatus, Schedule } from "@/lib/api/types";
 import { eventWhen, googleCalendarUrl, relativeWhen } from "@/lib/dates";
 import { placePageUrl, useLivePlace } from "@/lib/places";
 import { TYPE_LABEL, useDeleteSchedule, useRsvps, useSchedule, useSetRsvp } from "@/lib/schedules";
+import { VideoRow } from "@/components/videos/video-row";
+import { useVideos } from "@/lib/videos";
 
 async function shareText(title: string, text: string, url?: string) {
   if (navigator.share) {
@@ -86,6 +89,30 @@ function MyAnswer({ s }: { s: Schedule }) {
   );
 }
 
+/** Videos linked to this schedule (경기·훈련 영상), with a shortcut to add one. */
+function ScheduleVideos({ s }: { s: Schedule }) {
+  const videos = useVideos({ schedule_id: s.id });
+  const isGame = s.type === "friendly" || s.type === "match";
+  const items = videos.data ?? [];
+  if (!videos.isSuccess) return null;
+  return (
+    <section className="flex flex-col gap-2" aria-label={isGame ? "경기 영상" : "영상"}>
+      <div className="flex items-center justify-between">
+        <h2 className="text-m-title-3">{isGame ? "경기 영상" : "영상"}</h2>
+        <ButtonLink href={`/videos/add?schedule=${s.id}` as Route} variant="ghost">
+          <Plus aria-hidden className="size-4" />
+          영상 추가
+        </ButtonLink>
+      </div>
+      {items.length ? (
+        items.map((v) => <VideoRow key={v.id} v={v} />)
+      ) : (
+        <p className="text-body-sm text-muted-foreground">유튜브 링크로 {isGame ? "경기" : "훈련"} 영상을 남겨 두면 팀원과 함께 볼 수 있어요.</p>
+      )}
+    </section>
+  );
+}
+
 function Detail({ s }: { s: Schedule }) {
   const router = useRouter();
   const isTeam = !!s.team_id;
@@ -153,6 +180,12 @@ function Detail({ s }: { s: Schedule }) {
             <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
           </Link>
         ) : null}
+        {s.session_id && s.session_title && s.type === "training" ? (
+          <ButtonLink href={`/training/run?id=${s.session_id}&schedule=${s.id}` as Route} variant="secondary" className="self-start">
+            <Play aria-hidden className="size-4" />
+            진행 모드로 훈련 시작
+          </ButtonLink>
+        ) : null}
         {s.memo ? <p className="text-[13px] leading-[18px] whitespace-pre-line text-muted-foreground">{s.memo}</p> : null}
       </section>
 
@@ -163,6 +196,7 @@ function Detail({ s }: { s: Schedule }) {
           미응답 {missing.length}명에게 알림 보내기 · 운영진
         </Button>
       ) : null}
+      <ScheduleVideos s={s} />
       {note ? (
         <p role="status" className="text-caption text-success">
           {note}

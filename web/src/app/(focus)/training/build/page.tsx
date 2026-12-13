@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, Lock, LockOpen, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Lock, LockOpen, Play, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -228,9 +229,9 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
         titleChanged: draft.title.trim() !== draft.savedTitle,
       },
       {
-        onSuccess: () => {
-          writeDraft(null);
-          router.push("/training");
+        onSuccess: (saved) => {
+          writeDraft(fromSession(saved));
+          if (!draft.sessionId) router.replace(`/training/build?id=${saved.id}` as Route);
         },
       },
     );
@@ -289,14 +290,28 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
               </p>
             )}
             <div className="flex gap-2">
-              <Button variant="outline" size="lg" className="flex-1 lg:hidden" onClick={doRebuild} busy={rebuild.isPending} disabled={busy}>
-                나머지 다시 만들기
-              </Button>
-              <Button size="lg" className="flex-1" onClick={doSave} busy={save.isPending} disabled={busy || problems.length > 0}>
-                저장
-              </Button>
+              {savedId && !draft.dirty ? (
+                <ButtonLink href={`/training/run?id=${savedId}` as Route} size="lg" className="flex-1">
+                  <Play aria-hidden className="size-5" />
+                  훈련 시작
+                </ButtonLink>
+              ) : (
+                <>
+                  <Button variant="outline" size="lg" className="flex-1 lg:hidden" onClick={doRebuild} busy={rebuild.isPending} disabled={busy}>
+                    나머지 다시 만들기
+                  </Button>
+                  <Button size="lg" className="flex-1" onClick={doSave} busy={save.isPending} disabled={busy || problems.length > 0}>
+                    저장
+                  </Button>
+                </>
+              )}
             </div>
           </div>
+        ) : savedId ? (
+          <ButtonLink href={`/training/run?id=${savedId}` as Route} size="lg" className="flex-1">
+            <Play aria-hidden className="size-5" />
+            이 훈련으로 개인 기록 남기기
+          </ButtonLink>
         ) : null
       }
     >

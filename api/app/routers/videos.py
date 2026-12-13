@@ -1,6 +1,6 @@
 """Training videos as YouTube links (optional feature). Files are never uploaded."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -54,6 +54,56 @@ class VideoPatch(BaseModel):
     memo: str | None = Field(default=None, max_length=200)
 
 
+Kind = Literal["video", "playlist"]
+Visibility = Literal["team", "private"]
+
+
+class ResolveOut(BaseModel):
+    kind: Kind
+    youtube_id: str
+    start_seconds: int | None
+    title: str
+    thumbnail_url: str | None
+    item_count: int | None
+    embed_url: str
+
+
+class VideoOut(BaseModel):
+    id: UUID
+    kind: Kind
+    youtube_id: str
+    title: str
+    thumbnail_url: str | None
+    start_seconds: int | None
+    item_count: int | None
+    recorded_on: date
+    team_id: UUID | None
+    schedule_id: UUID | None
+    log_id: UUID | None
+    visibility: Visibility
+    memo: str | None
+    created_at: datetime
+    owner_id: UUID
+    is_mine: bool
+    uploader_display_name: str | None
+    schedule_title: str | None
+    schedule_start_at: datetime | None
+    embed_url: str
+    watch_url: str
+
+
+class PlaylistItemOut(BaseModel):
+    video_id: str
+    title: str
+    position: int
+    thumbnail_url: str | None
+
+
+class VideoDetail(VideoOut):
+    # null without a YouTube API key or when YouTube fails; the player still works
+    items: list[PlaylistItemOut] | None
+
+
 def _resolve(url: str, http: Any) -> youtube.VideoInfo:
     try:
         ref = youtube.parse_youtube_url(url)
@@ -72,7 +122,7 @@ def _with_links(row: dict[str, Any]) -> dict[str, Any]:
     return {**row, "embed_url": ref.embed_url, "watch_url": ref.watch_url}
 
 
-@router.post("/resolve")
+@router.post("/resolve", response_model=ResolveOut)
 def resolve_link(body: LinkIn, user: User, http: Http) -> dict[str, Any]:
     """Preview before saving: kind, title, thumbnail, playlist size."""
     info = _resolve(body.url, http)
@@ -87,7 +137,7 @@ def resolve_link(body: LinkIn, user: User, http: Http) -> dict[str, Any]:
     }
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, response_model=VideoOut)
 def add_video(body: VideoIn, user: User, http: Http) -> dict[str, Any]:
     # The server checks the link again; the client's preview is never trusted.
     info = _resolve(body.url, http)
@@ -117,7 +167,7 @@ def add_video(body: VideoIn, user: User, http: Http) -> dict[str, Any]:
         return _with_links(conn.execute(f"{SELECT} where v.id = %s", (row["id"],)).fetchone())
 
 
-@router.get("")
+@router.get("", response_model=list[VideoOut])
 def list_videos(
     user: User,
     team_id: UUID | None = None,
@@ -151,7 +201,7 @@ def list_videos(
     return [_with_links(r) for r in rows]
 
 
-@router.get("/{video_id}")
+@router.get("/{video_id}", response_model=VideoDetail)
 def read_video(video_id: UUID, user: User, http: Http) -> dict[str, Any]:
     """One video. For playlists the items come from the YouTube Data API when a key is set;
     without it (or if YouTube fails) `items` is null and the player alone is shown."""
@@ -171,7 +221,7 @@ def read_video(video_id: UUID, user: User, http: Http) -> dict[str, Any]:
     return out
 
 
-@router.patch("/{video_id}")
+@router.patch("/{video_id}", response_model=VideoOut)
 def update_video(video_id: UUID, body: VideoPatch, user: User) -> dict[str, Any]:
     changes = body.model_dump(exclude_unset=True)
     if not changes:
