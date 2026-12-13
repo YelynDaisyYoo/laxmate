@@ -33,6 +33,13 @@ class EngineDrill:
     gender_scope: GenderScope = "common"
     format: Format = "sixes"
     is_reviewed: bool = True
+    # Variants (easy/hard/left hand) share their base drill's id here, so one session
+    # never holds a drill together with its own variant.
+    family: str | None = None
+
+    @property
+    def family_key(self) -> str:
+        return self.family or self.id
 
 
 @dataclass(frozen=True)

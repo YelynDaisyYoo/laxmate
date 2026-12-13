@@ -64,7 +64,7 @@ V1 = {
     "keep-away": ("game", 3, ["small-sided-games", "spacing-off-ball"], "15m 사각형, 공격 4 수비 2", ["공", "콘", "조끼"], False,
                   "사각형을 20m로 넓힘", "사각형을 10m로 줄이고 3초 안에 패스"),
     "shot-clock-3v3": ("game", 4, ["small-sided-games", "shot-clock-decisions"], "하프 코트, 3대3, 30초 타이머", ["공", "골대", "조끼", "타이머"], False, None, None),
-    "sixes-scrimmage": ("game", 5, ["small-sided-games", "transition-four-phases", "goalie-restart", "shot-clock-decisions"], "식시즈 경기장 전체, 6대6", ["공", "골대", "조끼", "타이머"], False, None, None),
+    "sixes-scrimmage": ("game", 5, ["small-sided-games", "transition-four-phases", "goalie-restart", "shot-clock-decisions"], "식시즈 경기장 전체, 6대6", ["공", "골대", "조끼", "타이머", "골리 장비"], False, None, None),
     # 어질리티·컨디셔닝
     "shuttle-cradle": ("agility", 1, ["physical-literacy", "touches-both-hands"], "콘 3개를 5m 간격", ["공", "콘"], True, None, None),
     "interval-cradle-sprint": ("agility", 3, ["physical-literacy"], "하프 코트 길이, 콘 2개", ["공", "콘"], True, None, None),
@@ -75,7 +75,7 @@ V1 = {
     "one-v-zero-clear": ("clear", 1, ["transition-four-phases", "physical-literacy"], "코트 전체, 한쪽 골대에서 출발", ["공", "골대"], True, None, None),
     "two-v-one-clear": ("clear", 3, ["transition-four-phases", "progressive-numbers"], "코트 전체, 클리어 2 라이드 1", ["공", "골대"], False, None, None),
     "scoop-outlet": ("clear", 2, ["ground-balls", "transition-four-phases"], "공을 바닥에 두고 2인 1조", ["공"], True, None, None),
-    "goal-restart-transition": ("clear", 4, ["goalie-restart", "transition-four-phases"], "코트 전체, 골리 포함 3대3 이상", ["공", "골대", "조끼", "타이머"], False, None, None),
+    "goal-restart-transition": ("clear", 3, ["goalie-restart", "transition-four-phases"], "코트 전체, 골리 포함 3대3 이상", ["공", "골대", "조끼", "타이머", "골리 장비"], False, None, None),
     # 골리
     "goalie-warmup": ("goalie", 1, ["safety-contact"], "골대 앞 8m, 슈터 1명", ["공", "골대", "골리 장비"], False, None, None),
     "goalie-arc-steps": ("goalie", 1, ["physical-literacy"], "골대 앞 반원", ["골대", "골리 장비"], False, None, None),

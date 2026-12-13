@@ -42,10 +42,6 @@ alter table drills add constraint drills_variant_shape
   check ((stage = 'standard' and hand is distinct from 'left') = (base_drill_id is null));
 alter table drills add constraint drills_not_own_base check (base_drill_id is null or base_drill_id <> id);
 
--- 새로 넣거나 고치는 드릴부터 영역·난이도 필수 (기존 행은 seed가 채움)
-alter table drills add constraint drills_area_level_required
-  check (area is not null and level is not null) not valid;
-
 -- 기존 행: 검수 상태와 난이도 단계를 옮김
 update drills set review_status = case when is_reviewed then 'approved'::review_state else 'draft'::review_state end;
 update drills set level = case difficulty when 'beginner' then 2 when 'intermediate' then 3 else 4 end
@@ -69,6 +65,10 @@ begin
 end $$;
 create trigger drills_sync_derived before insert or update on drills
   for each row execute function sync_drill_derived();
+
+-- 새로 넣거나 고치는 드릴부터 영역·난이도 필수 (기존 행은 seed/drills_v2.sql이 채움. 그 전까지 기존 행을 고치면 이 검사에 걸림)
+alter table drills add constraint drills_area_level_required
+  check (area is not null and level is not null) not valid;
 
 create index on drills (area, level);
 create index on drills (base_drill_id);

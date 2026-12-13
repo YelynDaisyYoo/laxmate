@@ -106,3 +106,12 @@ select as_user('00000000-0000-0000-0000-00000000000a');
 update team_members set jersey = 10 where user_id = '00000000-0000-0000-0000-00000000000a' and team_id = '22222222-2222-2222-2222-222222222222';
 select display_name from team_roster where team_id = '22222222-2222-2222-2222-222222222222' order by display_name;
 reset role;
+-- 드릴 300개: 영역별 개수, 승인 상태, 로그인 사용자가 보는 개수
+reset role;
+select area, count(*) from drills group by 1 order by 1;
+select count(*) filter (where is_reviewed) approved, count(*) filter (where not is_reviewed) draft from drills;
+set role authenticated;
+select as_user('00000000-0000-0000-0000-00000000000a');
+\echo -- signed-in user sees approved drills only (53)
+select count(*) visible_drills from drills;
+reset role;

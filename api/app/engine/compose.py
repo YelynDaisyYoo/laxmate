@@ -95,7 +95,7 @@ def fill_phase(
     for d in ranked:
         if remaining <= 0:
             break
-        if d.id in used:
+        if d.id in used or d.family_key in used:
             continue
         minutes = min(d.default_minutes, remaining)
         # Leftover shorter than a drill's minimum goes to this drill.
@@ -103,6 +103,7 @@ def fill_phase(
             minutes = remaining
         items.append(PlanItem(drill_id=d.id, phase=phase, minutes=minutes))
         used.add(d.id)
+        used.add(d.family_key)
         remaining -= minutes
     shortage = False
     if remaining > 0 and items:
@@ -201,7 +202,8 @@ def regenerate_phase(
     pool = pools[phase] or [d for d in pools["main"] if d.contact_level == "none"]
 
     keep = [it for it in current if it.phase != phase]
-    used = {it.drill_id for it in keep}
+    family_of = {d.id: d.family_key for d in drills}
+    used = {it.drill_id for it in keep} | {family_of.get(it.drill_id, it.drill_id) for it in keep}
     budget = (
         sum(it.minutes for it in current if it.phase == phase)
         or phase_budgets(c.total_minutes)[phase]
@@ -241,7 +243,12 @@ def find_alternatives(
             1 for s in d.skills if s not in (WARMUP_SKILL, COOLDOWN_SKILL) and s in original.skills
         )
 
-    options = [d for d in pool if d.id not in in_plan]
+    # Other drills' families stay out; the target's own easier/harder/left-hand versions are fine.
+    family_of = {d.id: d.family_key for d in drills}
+    other_families = {
+        family_of.get(it.drill_id, it.drill_id) for it in current if it.drill_id != target.drill_id
+    }
+    options = [d for d in pool if d.id not in in_plan and d.family_key not in other_families]
     options.sort(key=lambda d: (-overlap(d), abs(d.default_minutes - target.minutes)))
     return options[:count]
 

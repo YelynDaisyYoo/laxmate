@@ -9,6 +9,7 @@ Supabase Postgres. 마이그레이션은 `supabase/migrations/`에 순서대로 
 | `0003_session_target_skills.sql` | 훈련 목표 기술 최대 3개 |
 | `0004_v2_teams_places_videos.sql` | v2: 팀 프로필·팀원·초대, 장소, 참석 응답, 저장 드릴, 확정 드릴·드릴 출처, 미팅 요약, 훈련 영상, 팀 로고 저장소 |
 | `0005_api_grants.sql` | 서버가 쓰는 `authenticated` 역할에 테이블 권한을 직접 부여, `anon`에는 아무것도 열지 않음 |
+| `0006_drill_model_v2.sql` | 드릴 구조 v2: 영역 10개, 기본·변형, 난이도 1~5, 손, 장비, 코칭 포인트·흔한 실수, 애니메이션, 검수 3단계, 근거 주제·출처, 연결 드릴 |
 
 ## 관계도
 
@@ -95,6 +96,17 @@ erDiagram
 - 경로는 `<team_id>/logo-<숫자>.webp`. 그 팀 운영진만 올리고 바꾸고 지움.
 - 앱이 올리기 전에 정사각형으로 자르고 512×512 WebP로 바꾼다. SVG·GIF·HEIC는 받지 않음.
 
+### 드릴 (0006)
+- 영역 10개: 기본기, 공격, 수비, 어질리티·컨디셔닝, 클리어, 라이드, 골리, 게임형, 워밍업·회복, 드로우·페이스오프
+- 변형은 `base_drill_id`로 기본 드릴을 가리킴. `stage`(쉬움·기본·어려움), `hand`(오른손·왼손 쌍)
+- `level`(1~5)을 정하면 엔진이 쓰는 `difficulty`(초급 1~2, 중급 3, 고급 4~5)가 트리거로 맞춰짐
+- `review_status`(draft·in_review·approved)를 바꾸면 `is_reviewed`가 따라감. 승인된 드릴만 훈련 생성과 사용자 화면에 나옴
+- `theme_keys`: 드릴의 근거 주제. 주제마다 출처(`drill_theme_sources` → `drill_sources`)가 연결됨. 드릴 문장은 어떤 자료에서도 옮기지 않음
+- `drill_links`: 쉬운·어려운 버전, 함께 쓰기 좋은 드릴
+- `animation`: 위에서 본 이동 그림 데이터. 아직 비어 있음
+- 데이터는 `supabase/drills/`에서 만들고 `python3 supabase/drills/build.py`로 `supabase/seed/drills_v2.sql`을 생성. 검수 목록은 `supabase/drills/REVIEW.md`
+- 엔진은 같은 기본 드릴 계열(기본+변형)을 한 훈련에 두 번 넣지 않음
+
 ## 기획서와 이름이 다른 것
 
 기획서 초안의 이름 대신 v1에서 이어 온 테이블을 그대로 쓴다.
@@ -112,7 +124,7 @@ erDiagram
 PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
 ```
 
-`supabase/tests/local_stub.sql`이 Supabase의 auth·storage·역할을 흉내 낸다. `v2_checks.sql`의 "-> fail" 줄 아래마다 오류가 나와야 정상(12곳). 끝부분의 미리보기·명단 확인은 결과 값을 눈으로 확인.
+`supabase/tests/local_stub.sql`이 Supabase의 auth·storage·역할을 흉내 낸다. `v2_checks.sql`의 "-> fail" 줄 아래마다 오류가 나와야 정상(12곳). 끝부분의 미리보기·명단·드릴 개수는 결과 값을 눈으로 확인.
 
 ## Supabase 프로젝트 설정
 
@@ -122,5 +134,7 @@ PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
 
 ## 운영 DB에 적용
 
-아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004_v2_teams_places_videos.sql`, `0005_api_grants.sql`을 순서대로 붙여 넣고 실행한다.
+아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004`, `0005`, `0006`, 그다음 `supabase/seed/drills_v2.sql`을 순서대로 실행한다.
+새 개발용 DB는 `0001`~`0006`과 `drills_v2.sql`만 실행하면 된다(v1 `seed.sql`의 53개가 `drills_v2.sql`에 같은 id로 들어 있음).
+서버 코드는 `0006` 이후의 `drills.base_drill_id`를 읽으므로, 운영 DB에 `0006`을 적용한 뒤에 main에 합친다.
 기존 데이터를 지우는 문장은 없다.
