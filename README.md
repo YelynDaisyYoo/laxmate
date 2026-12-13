@@ -10,7 +10,7 @@ the field, log it, and get feedback that shapes the next session.
 | Path | What |
 | --- | --- |
 | `api/` | Python FastAPI backend, deployed to Google Cloud Run |
-| `web/` | Next.js frontend (moved in during step 3) |
+| `web/` | Next.js frontend, static export for Cloudflare (see docs/frontend.md) |
 | `supabase/` | database migrations (`migrations/`) and local permission checks (`tests/`) |
 | `docs/` | setup guides and design notes, including [`db-schema.md`](docs/db-schema.md) |
 | `brand/` | logo kit: wordmarks (light, dark, transparent) and app icons |

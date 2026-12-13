@@ -1,0 +1,40 @@
+name: web-ci
+
+on:
+  pull_request:
+    paths: ["web/**", "api/openapi.json", ".github/workflows/web-ci.yml"]
+  push:
+    branches: [main]
+    paths: ["web/**", "api/openapi.json", ".github/workflows/web-ci.yml"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      # Placeholders: the build only needs the names. Real values are set for deploys.
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Design tokens are up to date
+        run: node scripts/build-tokens.mjs --check
+      - name: API types match api/openapi.json
+        run: |
+          npm run -s api:types
+          git diff --exit-code -- src/lib/api/schema.d.ts || (echo "Run: cd web && npm run api:types" && exit 1)
+      - run: npm run typecheck
+      - run: npx eslint . --max-warnings 0
+      - run: npm test
+      - run: npm run build

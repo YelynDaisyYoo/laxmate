@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* Dark when the user picked dark, or the system is dark and the user did not pick light. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+    -webkit-font-smoothing: antialiased;
+    word-break: keep-all;
+  }
+  /* Numbers in stats and timers line up. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  a {
+    color: inherit;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+}

@@ -2,7 +2,7 @@
 
 from datetime import UTC, date, datetime, timedelta
 
-from tests.db.conftest import KAKAO_ID, PL, PRIVATE, VID, auth, uid, unique
+from tests.db.conftest import KAKAO_ID, NEWCOMER, PL, PRIVATE, VID, auth, uid, unique
 
 
 def make_team(api, who="yerin", approval=False, league="women"):
@@ -385,3 +385,31 @@ def test_drills_endpoint_sees_all_300(api):
         "/drills", params={"limit": 200, "offset": 200}, headers=auth("outsider")
     ).json()
     assert len(rows) == 300
+
+
+# ── Profile ─────────────────────────────────────────────
+def test_profile_created_on_first_save_and_updated(api):
+    from tests.conftest import make_token
+
+    newcomer = {"Authorization": f"Bearer {make_token(sub=NEWCOMER)}"}
+    r = api.get("/me/profile", headers=newcomer)
+    assert r.status_code == 200 and r.json()["profile"] is None and r.json()["teams"] == []
+
+    body = {"name": "새내기", "gender": "women", "experience": "beginner", "dominant_hand": "left"}
+    r = api.put("/me/profile", json=body, headers=newcomer)
+    assert r.status_code == 200, r.text
+    assert r.json()["profile"]["name"] == "새내기"
+    assert r.json()["profile"]["player_role"] == "field"
+
+    r = api.put("/me/profile", json={**body, "default_jersey": 23}, headers=newcomer)
+    assert r.json()["profile"]["default_jersey"] == 23
+
+    r = api.put("/me/profile", json={**body, "name": "Kim"}, headers=newcomer)
+    assert r.status_code == 422  # 한글 본명만
+
+
+def test_my_teams_listed_with_role(api):
+    team = make_team(api)
+    teams = api.get("/me/profile", headers=auth("yerin")).json()["teams"]
+    mine = [t for t in teams if t["team_id"] == team["id"]]
+    assert mine and mine[0]["role"] == "admin" and mine[0]["status"] == "active"
