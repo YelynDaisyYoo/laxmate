@@ -232,26 +232,38 @@ def to_sql(drills):
     cols = ("id, slug, name, purpose, setup, steps, cautions, coaching_points, common_mistakes, min_players, max_players, "
             "default_minutes, level, contact_level, requires_goalie, goals_required, balls_required, space_required, "
             "format, gender_scope, field_compatible, area, stage, hand, equipment, theme_keys, review_status, difficulty, base_drill_id")
-    # 기본 드릴을 먼저 넣어야 변형의 base_drill_id가 걸림
-    ordered = sorted(drills, key=lambda d: d["base_key"] is not None)
-    for d in ordered:
+    # 기본 드릴을 먼저 넣어야 변형의 base_drill_id가 걸림. 여러 행을 한 번에 넣어 파일 크기를 줄임
+    col_list = [c.strip() for c in cols.split(",")]
+    upd = ",\n    ".join(f"{c} = excluded.{c}" for c in col_list[1:] if c != "review_status")
+    tail = (f"on conflict (id) do update set\n    {upd},\n"
+            "    review_status = case when drills.review_status = 'approved' then drills.review_status else excluded.review_status end;")
+
+    def row(d):
         caut = d.get("cautions") or (" / ".join(d["coaching_points"]) if d["coaching_points"] else None)
-        vals = ", ".join([
+        return "  (" + ", ".join([
             uid(d["key"]), q(d["key"]), q(d["name"]), q(d["purpose"]), q(d.get("setup")),
             q(json.dumps(d["steps"], ensure_ascii=False)) + "::jsonb", q(caut),
             q(json.dumps(d["coaching_points"], ensure_ascii=False)) + "::jsonb",
             q(json.dumps(d["common_mistakes"], ensure_ascii=False)) + "::jsonb",
             q(d["min_players"]), q(d["max_players"]), q(d["default_minutes"]), q(d["level"]),
-            q(d["contact_level"]), q(d["requires_goalie"]), q(d["goals_required"]), q(d["balls_required"]),
-            q(d["space_required"]), "'sixes'", q(d["gender_scope"]), "false", q(d["area"]), q(d.get("stage", "standard")),
-            q(d.get("hand")), arr(d["equipment"]), arr(d["theme_keys"]), q(d["review"]), q(LEVEL_TO_DIFF[d["level"]]),
-            uid(d["base_key"]) if d["base_key"] else "null",
-        ])
-        upd = ", ".join(f"{c} = excluded.{c}" for c in [c.strip() for c in cols.split(",")][1:] if c != "review_status")
-        L.append(f"insert into drills ({cols}) values ({vals})\n  on conflict (id) do update set {upd},\n"
-                 f"  review_status = case when drills.review_status = 'approved' then drills.review_status else excluded.review_status end;")
+            q(d["contact_level"]) + "::contact_level", q(d["requires_goalie"]), q(d["goals_required"]), q(d["balls_required"]),
+            q(d["space_required"]), "'sixes'::lax_format", q(d["gender_scope"]) + "::gender_scope", "false",
+            q(d["area"]) + "::drill_area", q(d.get("stage", "standard")) + "::drill_stage",
+            (q(d.get("hand")) + "::drill_hand") if d.get("hand") else "null::drill_hand",
+            arr(d["equipment"]), arr(d["theme_keys"]), q(d["review"]) + "::review_state",
+            q(LEVEL_TO_DIFF[d["level"]]) + "::experience_level",
+            uid(d["base_key"]) if d["base_key"] else "null::uuid",
+        ]) + ")"
+
+    bases = [d for d in drills if not d["base_key"]]
+    variants = [d for d in drills if d["base_key"]]
+    for group in (bases[:100], bases[100:], variants):
+        if group:
+            L.append("-- @@PART")
+            L.append(f"insert into drills ({cols}) values\n" + ",\n".join(row(d) for d in group) + "\n" + tail + "\n")
     L.append("")
     L.append("")
+    L.append("-- @@PART")
     L.append("delete from drill_skills where drill_id in (select id from drills where slug is not null);")
     L.append("insert into drill_skills (drill_id, skill_id)\nselect d.id, s.id from (values")
     pairs = [f"  ({q(d['key'])}, {q(s)})" for d in drills for s in d["skills"]]
@@ -313,7 +325,17 @@ def main():
     os.makedirs(os.path.join(root, "seed"), exist_ok=True)
     clean = [{k: v for k, v in d.items() if k not in ("e", "h", "pairs")} for d in drills]
     json.dump(clean, open(os.path.join(HERE, "drills.json"), "w"), ensure_ascii=False, indent=1)
-    open(os.path.join(root, "seed", "drills_v2.sql"), "w").write(to_sql(drills))
+    sql = to_sql(drills)
+    open(os.path.join(root, "seed", "drills_v2.sql"), "w").write(sql.replace("-- @@PART\n", ""))
+    # SQL Editor에 나눠 붙일 수 있게 4개로도 저장 (각각 따로 실행해도 되는 단위)
+    head, *parts = sql.split("-- @@PART\n")
+    head = head.replace("begin;\n", "")
+    chunks = [head + parts[0]] + parts[1:]
+    chunks[-1] = chunks[-1].replace("\ncommit;", "")
+    for i, ch in enumerate(chunks, 1):
+        body = ch.strip() + "\n"
+        open(os.path.join(root, "seed", f"drills_v2_part{i}.sql"), "w").write(
+            f"-- drills_v2 {i}/{len(chunks)}: 앞 번호부터 순서대로 실행\nbegin;\n{body}commit;\n")
     open(os.path.join(HERE, "REVIEW.md"), "w").write(to_review(drills))
     print("검증 통과 → seed/drills_v2.sql, drills/drills.json, drills/REVIEW.md")
 
