@@ -8,6 +8,7 @@ import { TeamAvatar } from "@/components/team/team-avatar";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { Section, TaskPage } from "@/components/ui/page";
+import { ShareSheet } from "@/components/ui/share-sheet";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorState, Loading } from "@/components/ui/states";
 import { Switch } from "@/components/ui/switch";
@@ -41,6 +42,7 @@ function InviteSection({ team }: { team: Team }) {
   const reissue = useReissueInvite(team.id);
   const [note, setNote] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   if (invite.isLoading) return <Loading />;
   const inv = invite.data;
@@ -50,20 +52,8 @@ function InviteSection({ team }: { team: Team }) {
     await navigator.clipboard.writeText(inviteLink(inv.token));
     setNote("초대 링크를 복사했어요");
   }
-  async function share() {
-    if (!inv) return;
-    const url = inviteLink(inv.token);
-    const text = `${team.name}에 함께해요. 초대 코드 ${inv.code}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "LaxMate 팀 초대", text, url });
-      } catch {
-        /* closed the share sheet */
-      }
-    } else {
-      await navigator.clipboard.writeText(`${text}\n${url}`);
-      setNote("초대 문구와 링크를 복사했어요");
-    }
+  function share() {
+    setSharing(true);
   }
 
   return (
@@ -120,6 +110,18 @@ function InviteSection({ team }: { team: Team }) {
           새로 발급
         </Button>
       </Sheet>
+      {inv && sharing ? (
+        <ShareSheet
+          open
+          onClose={() => setSharing(false)}
+          content={{
+            title: `${team.name}에 함께해요`,
+            description: `LaxMate 팀 초대 · 초대 코드 ${inv.code}`,
+            url: inviteLink(inv.token),
+            button: "팀 참여하기",
+          }}
+        />
+      ) : null}
     </Section>
   );
 }
