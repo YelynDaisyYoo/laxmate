@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, ImagePlus } from "lucide-react";
+import { Camera, Check, Link2, MapPin, X } from "lucide-react";
+import { PlacePicker, type PickedPlace } from "@/components/schedule/place-picker";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { Section } from "@/components/ui/page";
 import { Segmented } from "@/components/ui/segmented";
@@ -28,6 +28,8 @@ export type TeamFormState = {
   logoFile: File | null;
   /** true when the saved logo should be removed */
   logoRemoved: boolean;
+  /** 기본 훈련 장소 picked while creating (saved to the team once it exists) */
+  homePlace: PickedPlace | null;
 };
 
 export function initialTeamForm(team?: Team | null): TeamFormState {
@@ -41,6 +43,7 @@ export function initialTeamForm(team?: Team | null): TeamFormState {
     jersey: "",
     logoFile: null,
     logoRemoved: false,
+    homePlace: null,
   };
 }
 
@@ -63,7 +66,12 @@ function useObjectUrl(file: File | null): string | null {
   return url;
 }
 
-const RULES = ["PNG · JPG · WebP, 2MB 이하", "정사각형 권장, 최소 256×256", "가운데를 기준으로 원 모양으로 잘려요", "SVG · GIF · HEIC는 올릴 수 없어요"];
+const RULES: [string, boolean][] = [
+  ["PNG · JPG · WebP, 2MB 이하", true],
+  ["정사각형 권장, 최소 256×256", true],
+  ["가운데를 기준으로 원 모양으로 잘려요", true],
+  ["SVG · GIF · HEIC는 올릴 수 없어요", false],
+];
 
 function LogoSection({
   name,
@@ -87,25 +95,38 @@ function LogoSection({
   return (
     <Section title="팀 로고" aside="선택">
       <div className="flex items-center gap-4">
-        <TeamAvatar name={label} logoPath={shownPath} previewUrl={preview} size="xl" />
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => input.current?.click()}>
-              <ImagePlus aria-hidden className="size-4" />
-              {hasLogo ? "사진 바꾸기" : "사진 선택"}
-            </Button>
-            {hasLogo ? (
-              <Button variant="ghost" onClick={() => set({ logoFile: null, logoRemoved: !!savedPath })}>
-                삭제
-              </Button>
-            ) : null}
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          aria-label={hasLogo ? "팀 로고 사진 바꾸기" : "팀 로고 사진 선택"}
+          className="relative shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {hasLogo ? (
+            <TeamAvatar name={label} logoPath={shownPath} previewUrl={preview} size="xl" />
+          ) : (
+            <span className="flex size-24 flex-col items-center justify-center gap-1 rounded-full border-2 border-dashed border-input text-[12px] font-semibold text-foreground">
+              <Camera aria-hidden className="size-5" />
+              사진 선택
+            </span>
+          )}
+        </button>
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-[12px] leading-4 text-muted-foreground">{hasLogo ? "사진을 누르면 바꿀 수 있어요" : "없으면 팀 이름 첫 글자로 보여요"}</p>
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-2" aria-hidden>
+              <TeamAvatar name={label} logoPath={shownPath} previewUrl={preview} size="md" />
+              <TeamAvatar name={label} logoPath={shownPath} previewUrl={preview} size="sm" />
+              <span className="size-6 shrink-0">
+                <TeamAvatar name={label} logoPath={shownPath} previewUrl={preview} size="xs" />
+              </span>
+            </span>
+            <span className="text-[12px] leading-4 text-muted-foreground">크기별 미리보기</span>
           </div>
-          {hasLogo ? null : <p className="text-caption text-muted-foreground">없으면 팀 이름 첫 글자로 보여요</p>}
-          <div className="flex items-center gap-2" aria-label="크기별 미리보기">
-            <TeamAvatar name={label} logoPath={shownPath} previewUrl={preview} size="lg" />
-            <TeamAvatar name={label} logoPath={shownPath} previewUrl={preview} size="md" />
-            <TeamAvatar name={label} logoPath={shownPath} previewUrl={preview} size="sm" />
-          </div>
+          {hasLogo ? (
+            <button type="button" onClick={() => set({ logoFile: null, logoRemoved: !!savedPath })} className="flex min-h-10 items-center self-start text-[13px] font-semibold text-danger">
+              사진 지우기
+            </button>
+          ) : null}
         </div>
       </div>
       <input
@@ -113,7 +134,8 @@ function LogoSection({
         type="file"
         accept={LOGO_TYPES.join(",")}
         className="sr-only"
-        aria-label="팀 로고 사진 선택"
+        tabIndex={-1}
+        aria-hidden
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
@@ -128,10 +150,10 @@ function LogoSection({
           {error}
         </p>
       ) : null}
-      <ul className="flex flex-col gap-1">
-        {RULES.map((r) => (
-          <li key={r} className="flex items-center gap-1.5 text-caption text-muted-foreground">
-            <Check aria-hidden className="size-3.5" />
+      <ul className="flex flex-col gap-1 rounded-md bg-muted px-3.5 py-3">
+        {RULES.map(([r, ok]) => (
+          <li key={r} className="flex items-center gap-2 text-[13px] leading-[18px]">
+            {ok ? <Check aria-hidden className="size-4 shrink-0 text-success" /> : <X aria-hidden className="size-4 shrink-0 text-danger" />}
             {r}
           </li>
         ))}
@@ -148,6 +170,7 @@ export function TeamFormFields({
   showErrors,
   approvalNote,
   extra,
+  homePlace = false,
 }: {
   state: TeamFormState;
   set: (p: Partial<TeamFormState>) => void;
@@ -156,8 +179,11 @@ export function TeamFormFields({
   showErrors: boolean;
   approvalNote?: string;
   extra?: ReactNode;
+  /** ask for the 기본 훈련 장소 here (creating a team) */
+  homePlace?: boolean;
 }) {
   const errors = showErrors ? teamFormErrors(state, showJersey) : {};
+  const [picking, setPicking] = useState(false);
   return (
     <>
       <LogoSection name={state.name} savedPath={savedLogoPath} state={state} set={set} />
@@ -211,7 +237,35 @@ export function TeamFormFields({
         />
       </Section>
       <Section title="훈련·참여">
+        {homePlace ? (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-label">기본 훈련 장소 (선택)</span>
+            <button
+              type="button"
+              onClick={() => setPicking(true)}
+              className="flex min-h-12 items-center gap-2 rounded-md border border-input bg-card px-3.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <MapPin aria-hidden className="size-[18px] shrink-0 text-muted-foreground" />
+              <span className={"min-w-0 flex-1 truncate text-[15px] " + (state.homePlace ? "font-semibold" : "text-muted-foreground")}>
+                {state.homePlace?.name ?? "카카오맵에서 장소 찾기"}
+              </span>
+              <span className="text-[13px] font-semibold text-info">{state.homePlace ? "변경" : "선택"}</span>
+            </button>
+            <span className="text-caption text-muted-foreground">팀 일정을 만들 때 장소가 미리 채워져요.</span>
+            {picking ? (
+              <PlacePicker
+                teamId={null}
+                onClose={() => setPicking(false)}
+                onPick={(p) => {
+                  set({ homePlace: p });
+                  setPicking(false);
+                }}
+              />
+            ) : null}
+          </div>
+        ) : null}
         {showJersey ? (
+          <div className="max-w-48">
           <TextField
             label="이 팀에서 쓰는 내 등번호"
             placeholder="1–99"
@@ -222,6 +276,7 @@ export function TeamFormFields({
             helper="비워 두면 프로필의 등번호를 써요."
             error={errors.jersey}
           />
+          </div>
         ) : null}
         <Switch
           label="가입 승인 후 참여"
@@ -249,7 +304,10 @@ export function TeamPreviewCard({ state }: { state: TeamFormState }) {
           {state.description ? <p className="mt-1 text-body-sm text-muted-foreground">{state.description}</p> : null}
         </div>
       </div>
-      <p className="text-caption text-info">만들면 초대 코드가 바로 나와요</p>
+      <p className="flex items-center gap-2 rounded-md bg-muted px-3 py-2.5 text-[13px] leading-[18px]">
+        <Link2 aria-hidden className="size-4 shrink-0" />
+        만들면 초대 코드가 바로 나와요
+      </p>
     </Section>
   );
 }

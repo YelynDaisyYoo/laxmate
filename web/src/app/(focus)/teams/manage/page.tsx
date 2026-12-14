@@ -1,14 +1,15 @@
 "use client";
 
-import { Copy, MoreVertical, RefreshCw, Share2 } from "lucide-react";
+import { Copy, MoreVertical, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { TeamAvatar } from "@/components/team/team-avatar";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { Section, TaskPage } from "@/components/ui/page";
 import { ShareSheet } from "@/components/ui/share-sheet";
+import { kakaoShareAvailable, type ShareContent, shareToKakao } from "@/lib/kakao-share";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorState, Loading } from "@/components/ui/states";
 import { Switch } from "@/components/ui/switch";
@@ -28,6 +29,7 @@ import {
   useUpdateTeam,
 } from "@/lib/teams";
 
+const SHOWN = 4;
 const md = (iso: string) => {
   const d = new Date(iso);
   return `${d.getMonth() + 1}/${d.getDate()}`;
@@ -55,44 +57,65 @@ function InviteSection({ team }: { team: Team }) {
   function share() {
     setSharing(true);
   }
+  const inviteContent = (i: NonNullable<typeof inv>): ShareContent => ({
+    title: `${team.name}에 함께해요`,
+    description: `LaxMate 팀 초대 · 초대 코드 ${i.code}`,
+    url: inviteLink(i.token),
+    button: "팀 참여하기",
+  });
 
   return (
-    <Section
-      title="초대 코드"
-      aside={inv ? `${md(inv.expires_at)}까지 · ${inv.max_uses}회 중 ${inv.used_count}회 사용` : undefined}
-    >
+    <section aria-label="초대 코드" className="flex flex-col gap-3 rounded-[20px] bg-[#14213D] p-4 text-white dark:border dark:border-[#2A3B5E] dark:bg-[#1C2C4F]">
+      <div className="flex items-start justify-between gap-2">
+        <p className="pt-1 text-[13px] leading-[18px] text-[#B8DDF2]">
+          초대 코드{inv ? ` · ${md(inv.expires_at)}까지 · ${inv.max_uses}회 중 ${inv.used_count}회 사용` : ""}
+        </p>
+        <button
+          type="button"
+          onClick={() => (inv ? setConfirm(true) : reissue.mutate())}
+          disabled={reissue.isPending}
+          className="flex h-11 shrink-0 items-center gap-1 rounded-md border border-[#6A80AA] px-3 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <RefreshCw aria-hidden className="size-3.5" />
+          새로 발급
+        </button>
+      </div>
       {inv ? (
-        <p className="font-display text-[32px] leading-9 font-bold tracking-wider tabular" aria-label={`초대 코드 ${inv.code.split("").join(" ")}`}>
+        <p className="font-display text-[32px] leading-9 font-bold tracking-[0.12em] tabular" aria-label={`초대 코드 ${inv.code.split("").join(" ")}`}>
           {inv.code}
         </p>
       ) : (
-        <p className="text-body-sm text-muted-foreground">쓸 수 있는 초대 코드가 없어요. 새로 발급해 주세요.</p>
+        <p className="text-body-sm text-[#B8DDF2]">쓸 수 있는 초대 코드가 없어요. 새로 발급해 주세요.</p>
       )}
-      <div className="flex flex-wrap gap-2">
-        {inv ? (
-          <>
-            <Button onClick={share} className="flex-1">
-              <Share2 aria-hidden className="size-4" />
-              초대 보내기
-            </Button>
-            <Button variant="outline" onClick={copy}>
-              <Copy aria-hidden className="size-4" />
-              링크 복사
-            </Button>
-          </>
-        ) : null}
-        <Button variant="ghost" onClick={() => (inv ? setConfirm(true) : reissue.mutate())} busy={reissue.isPending}>
-          <RefreshCw aria-hidden className="size-4" />
-          새로 발급
-        </Button>
-      </div>
+      {inv ? (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (!kakaoShareAvailable()) return share();
+              shareToKakao(inviteContent(inv)).catch(share);
+            }}
+            className="flex h-12 flex-1 items-center justify-center rounded-md bg-[#FEE500] text-[15px] font-bold text-[#191919] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            카카오톡으로 초대
+          </button>
+          <button
+            type="button"
+            onClick={copy}
+            className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-md border border-[#6A80AA] text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <Copy aria-hidden className="size-4" />
+            링크 복사
+          </button>
+        </div>
+      ) : null}
       {note ? (
-        <p role="status" className="text-caption text-success">
+        <p role="status" className="text-caption text-[#B8DDF2]">
           {note}
         </p>
       ) : null}
       {reissue.isError ? (
-        <p role="alert" className="text-caption text-danger">
+        <p role="alert" className="text-caption text-[#FF8A9B]">
           {errorText(reissue.error)}
         </p>
       ) : null}
@@ -110,19 +133,8 @@ function InviteSection({ team }: { team: Team }) {
           새로 발급
         </Button>
       </Sheet>
-      {inv && sharing ? (
-        <ShareSheet
-          open
-          onClose={() => setSharing(false)}
-          content={{
-            title: `${team.name}에 함께해요`,
-            description: `LaxMate 팀 초대 · 초대 코드 ${inv.code}`,
-            url: inviteLink(inv.token),
-            button: "팀 참여하기",
-          }}
-        />
-      ) : null}
-    </Section>
+      {inv && sharing ? <ShareSheet open onClose={() => setSharing(false)} content={inviteContent(inv)} /> : null}
+    </section>
   );
 }
 
@@ -248,6 +260,9 @@ function Manage({ id }: { id: string }) {
   const members = useMembers(id);
   const updateTeam = useUpdateTeam(id);
   const [selected, setSelected] = useState<Member | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  // "12/10 가입" for people who joined in the last two weeks, counted from when the page opened.
+  const [shownAt] = useState(() => Date.now());
 
   if (team.isLoading || members.isLoading) return <Loading />;
   if (team.isError) return <ErrorState error={team.error} onRetry={() => team.refetch()} />;
@@ -274,17 +289,17 @@ function Manage({ id }: { id: string }) {
         </p>
       ) : null}
 
-      <section className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 shadow-card">
-        <TeamAvatar name={t.name} logoPath={t.logo_path} size="lg" />
+      <section className="flex items-start gap-3.5 rounded-lg border border-border bg-card p-4">
+        <TeamAvatar name={t.name} logoPath={t.logo_path} size="md" shape="square" />
         <div className="min-w-0 flex-1">
-          <p className="text-m-title-3">{t.name}</p>
-          <p className="text-caption text-muted-foreground">{teamMeta(t)}</p>
-          {t.description ? <p className="mt-1 text-body-sm text-muted-foreground">{t.description}</p> : null}
+          <p className="text-[17px] leading-6 font-bold">{t.name}</p>
+          <p className="text-[12px] leading-4 text-muted-foreground">{teamMeta(t)}</p>
+          {t.description ? <p className="mt-1 text-[14px] leading-5">{t.description}</p> : null}
         </div>
         {isAdmin ? (
-          <ButtonLink href={`/teams/edit?id=${t.id}`} variant="outline">
+          <Link href={`/teams/edit?id=${t.id}`} className="flex min-h-11 items-center px-1 text-[14px] font-semibold text-info underline underline-offset-2">
             수정
-          </ButtonLink>
+          </Link>
         ) : null}
       </section>
 
@@ -304,47 +319,63 @@ function Manage({ id }: { id: string }) {
 
       {isAdmin ? <PendingSection team={t} pending={pending} /> : null}
 
-      <Section title={`팀원 ${active.length}명`} aside={`운영진 ${admins} · 팀원 ${active.length - admins}`}>
+      <section aria-label="팀원" className="flex flex-col gap-2.5">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-[17px] leading-6 font-bold">팀원 {active.length}명</h2>
+          <span className="text-[13px] text-muted-foreground">
+            운영진 {admins} · 팀원 {active.length - admins}
+          </span>
+        </div>
         {members.isError ? <ErrorState error={members.error} onRetry={() => members.refetch()} /> : null}
-        <ul className="flex flex-col divide-y divide-border">
-          {active.map((m) => {
-            const isMe = m.user_id === myId;
-            const canManage = isAdmin || isMe;
-            return (
-              <li key={m.user_id} className="flex items-center gap-3 py-2.5">
-                <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary font-display text-[15px] font-bold tabular">
-                  {m.jersey ?? "–"}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px] leading-[22px] font-semibold">
-                    {m.name} {m.jersey ? <span className="text-muted-foreground">#{m.jersey}</span> : null}{" "}
-                    {isMe ? <span className="text-muted-foreground">(나)</span> : null}
-                  </p>
-                  <p className="text-caption text-muted-foreground">{memberMeta(m)}</p>
-                </div>
-                <span
-                  className={
-                    "rounded-sm px-1.5 py-0.5 text-[11px] leading-[14px] font-bold " +
-                    (m.role === "admin" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")
-                  }
-                >
-                  {m.role === "admin" ? "운영진" : "팀원"}
-                </span>
-                {canManage ? (
-                  <button
-                    type="button"
-                    onClick={() => setSelected(m)}
-                    aria-label={`${m.display_name} 관리`}
-                    className="flex size-11 items-center justify-center rounded-md hover:bg-muted"
+        <div className="rounded-lg border border-border bg-card px-4">
+          <ul className="flex flex-col divide-y divide-border">
+            {(showAll ? active : active.slice(0, SHOWN)).map((m) => {
+              const isMe = m.user_id === myId;
+              const canManage = isAdmin || isMe;
+              const recent = new Date(m.joined_at).getTime() > shownAt - 14 * 86_400_000;
+              return (
+                <li key={m.user_id} className="flex items-center gap-3 py-2.5">
+                  <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary font-display text-[15px] font-bold tabular">
+                    {m.jersey ?? "–"}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[16px] leading-[22px] font-semibold">
+                      {m.name} {m.jersey ? <span className="font-normal text-muted-foreground">#{m.jersey}</span> : null}
+                      {isMe ? <span className="font-normal text-muted-foreground"> (나)</span> : null}
+                    </p>
+                    <p className="truncate text-[12px] leading-4 text-muted-foreground">
+                      {[memberMeta(m), recent ? `${md(m.joined_at)} 가입` : null].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  <span
+                    className={
+                      "shrink-0 rounded-sm px-2 py-1 text-[12px] leading-4 font-bold " +
+                      (m.role === "admin" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")
+                    }
                   >
-                    <MoreVertical aria-hidden className="size-5" />
-                  </button>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      </Section>
+                    {m.role === "admin" ? "운영진" : "팀원"}
+                  </span>
+                  {canManage ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelected(m)}
+                      aria-label={`${m.display_name} 관리`}
+                      className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-muted"
+                    >
+                      <MoreVertical aria-hidden className="size-5" />
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          {!showAll && active.length > SHOWN ? (
+            <button type="button" onClick={() => setShowAll(true)} className="flex min-h-11 w-full items-center border-t border-border text-[14px] font-semibold text-info underline underline-offset-2">
+              팀원 {active.length - SHOWN}명 더 보기
+            </button>
+          ) : null}
+        </div>
+      </section>
 
       {!isAdmin ? (
         <Link href={`/teams/edit?id=${t.id}`} className="self-start text-body-sm text-muted-foreground underline">
