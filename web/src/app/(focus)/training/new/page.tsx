@@ -41,7 +41,7 @@ type Form = {
   weakHand: boolean;
 };
 
-function initial(team: MyTeam | null, members: number | undefined, p: Profile | null | undefined): Form {
+function initial(team: MyTeam | null, members: number | undefined, p: Profile | null | undefined, focus: Area[] = []): Form {
   const players = team ? Math.min(30, Math.max(2, members ?? 10)) : 1;
   return {
     teamId: team?.team_id ?? null,
@@ -52,7 +52,7 @@ function initial(team: MyTeam | null, members: number | undefined, p: Profile | 
     goalies: team ? 1 : 0,
     space: team ? "full" : "small",
     experience: p?.experience ?? "beginner",
-    focus: [],
+    focus,
     contact: "limited",
     weakHand: false,
   };
@@ -103,7 +103,10 @@ function NewForm({
   members,
   withDrill,
   scopeTabs,
+  initialFocus,
 }: {
+  /** an area picked elsewhere (team report: "다음 훈련에 넣기") */
+  initialFocus?: Area[];
   /** 개인 · 팀 tabs, shown at the top of the form */
   scopeTabs?: ReactNode;
   team: MyTeam | null;
@@ -113,13 +116,15 @@ function NewForm({
   withDrill?: DrillCard;
 }) {
   const router = useRouter();
-  const [f, setF] = useState<Form>(() => initial(team, members, profile));
+  const [f, setF] = useState<Form>(() => initial(team, members, profile, initialFocus));
   const [more, setMore] = useState(false);
   const gen = useGenerate();
   const run = useRef(0);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
 
   const isTeam = !!team;
+  // Personal training can still have friends along: more than one person makes it a group session.
+  const group = isTeam || f.players > 1;
   const gender: Conditions["gender_mode"] = team ? team.league : (profile?.gender ?? "mixed");
   const ruleMax = RULE_MAX[gender];
   const hand = isTeam ? "right" : (profile?.dominant_hand ?? "right");
@@ -127,8 +132,8 @@ function NewForm({
 
   const conditions: Conditions = {
     gender_mode: gender,
-    session_type: isTeam ? "team" : "individual",
-    player_count: isTeam ? f.players : 1,
+    session_type: group ? "team" : "individual",
+    player_count: f.players,
     total_minutes: f.minutes,
     goals_available: f.goals,
     balls_available: f.balls,
@@ -190,7 +195,7 @@ function NewForm({
   return (
     <TaskPage
       title="새 훈련"
-      step={isTeam ? `${team.name} · 팀 훈련` : "개인 훈련"}
+      step={isTeam ? `${team.name} · 팀 훈련` : f.players > 1 ? `개인 훈련 · ${f.players}명` : "개인 훈련"}
       back="/training"
       backIcon="close"
       footer={
@@ -209,10 +214,10 @@ function NewForm({
       {scopeTabs}
 
       <section className="flex flex-col gap-1.5 rounded-lg border border-border bg-card px-4 py-3 shadow-card" aria-label="인원과 장비">
-        {isTeam ? <Stepper label="인원" value={f.players} unit="명" min={2} max={30} onChange={(v) => set("players", v)} /> : null}
+        <Stepper label="인원" value={f.players} unit="명" min={isTeam ? 2 : 1} max={30} onChange={(v) => set("players", v)} />
         <Stepper label="시간" value={f.minutes} unit="분" min={15} max={180} step={5} onChange={(v) => set("minutes", v)} />
         <Stepper label="골대" value={f.goals} unit="개" min={0} max={10} onChange={(v) => set("goals", v)} />
-        <Stepper label="골리" value={f.goalies} unit="명" min={0} max={isTeam ? 2 : 1} onChange={(v) => set("goalies", v)} />
+        <Stepper label="골리" value={f.goalies} unit="명" min={0} max={group ? 2 : 1} onChange={(v) => set("goalies", v)} />
       </section>
 
       <div className="flex flex-col gap-1.5">
@@ -279,7 +284,7 @@ function NewForm({
         </button>
         {more ? (
           <div className="flex flex-col gap-4 border-t border-border px-4 pt-3 pb-4">
-            <Stepper label="공" value={f.balls} unit="개" min={0} max={200} step={isTeam ? 5 : 1} onChange={(v) => set("balls", v)} />
+            <Stepper label="공" value={f.balls} unit="개" min={0} max={200} step={group ? 5 : 1} onChange={(v) => set("balls", v)} />
             <Segmented
               label="공간"
               value={f.space}
@@ -305,7 +310,10 @@ function NewForm({
 }
 
 function Page() {
-  const withId = useSearchParams().get("with");
+  const params = useSearchParams();
+  const withId = params.get("with");
+  const focusParam = params.get("focus");
+  const initialFocus = focusParam && (FOCUS as string[]).includes(focusParam) ? [focusParam as Area] : undefined;
   const drills = useDrills();
   const withDrill = withId ? drills.data?.find((d) => d.id === withId) : undefined;
   const me = useMyProfile();
@@ -333,6 +341,7 @@ function Page() {
     <NewForm
       key={teamId ?? "personal"}
       scopeTabs={scopeTabs}
+      initialFocus={initialFocus}
       team={scope.current}
       profile={me.data?.profile}
       members={team.data?.member_count}

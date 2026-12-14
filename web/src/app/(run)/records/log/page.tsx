@@ -62,23 +62,22 @@ function Summary({ minutes, done, total, attendance }: { minutes: number; done: 
   );
 }
 
-function FeedbackCard({ fb }: { fb: Feedback }) {
-  const [tab, setTab] = useState<"tech" | "mental">("tech");
+function FeedbackCard({ fb, teamNotes }: { fb: Feedback; teamNotes: string[] | null | undefined }) {
+  const [tab, setTab] = useState<"tech" | "mental" | "team">("tech");
   const t = fb.technical;
+  const tabs = [["tech", "기술"], ...(fb.mental ? [["mental", "멘탈"]] : []), ...(teamNotes?.length ? [["team", "팀"]] : [])] as [
+    "tech" | "mental" | "team",
+    string,
+  ][];
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card">
       <div className="flex items-center justify-between">
         <h2 className="text-m-title-3">코치 피드백</h2>
         <span className="rounded-sm bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">{fb.source === "llm" ? "AI 생성" : "규칙으로 정리"}</span>
       </div>
-      {fb.mental ? (
+      {tabs.length > 1 ? (
         <div role="tablist" className="flex rounded-md bg-muted p-0.5">
-          {(
-            [
-              ["tech", "기술"],
-              ["mental", "멘탈"],
-            ] as const
-          ).map(([k, label]) => (
+          {tabs.map(([k, label]) => (
             <button
               key={k}
               type="button"
@@ -92,7 +91,13 @@ function FeedbackCard({ fb }: { fb: Feedback }) {
           ))}
         </div>
       ) : null}
-      {tab === "tech" || !fb.mental ? (
+      {tab === "team" && teamNotes?.length ? (
+        <ul className="flex list-disc flex-col gap-1.5 pl-5 text-body-sm">
+          {teamNotes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      ) : tab === "tech" || !fb.mental ? (
         <div className="flex flex-col gap-3 text-body-sm">
           <div>
             <p className="text-label text-muted-foreground">잘한 점</p>
@@ -124,7 +129,9 @@ function FeedbackCard({ fb }: { fb: Feedback }) {
           </ul>
         </div>
       )}
-      <p className="text-caption text-muted-foreground">최근 기록 {fb.based_on}개 기반 · 상담이 아닌 훈련 코칭이에요</p>
+      <p className="text-caption text-muted-foreground">
+        {tab === "team" ? "팀 일정과 이 기록으로 정리했어요" : `최근 기록 ${fb.based_on}개 기반 · 상담이 아닌 훈련 코칭이에요`}
+      </p>
     </section>
   );
 }
@@ -207,7 +214,7 @@ function Saved({ log }: { log: Log }) {
       ) : null}
       {save.error ? <ErrorState error={save.error} /> : null}
 
-      {log.feedback ? <FeedbackCard fb={log.feedback} /> : null}
+      {log.feedback ? <FeedbackCard fb={log.feedback} teamNotes={log.team_notes} /> : null}
       <Button variant={log.feedback ? "outline" : "primary"} onClick={() => feedback.mutate()} busy={feedback.isPending}>
         <Sparkles aria-hidden className="size-4" />
         {log.feedback ? "피드백 다시 받기" : "코치 피드백 받기"}

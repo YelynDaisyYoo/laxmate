@@ -74,14 +74,14 @@ export default function Page() {
         />
       ) : (
         groups.map(([ym, items]) => (
-          <section key={ym} className="flex flex-col gap-2" aria-label={monthLabel(ym)}>
-            <h2 className="flex items-baseline justify-between text-label text-muted-foreground">
+          <section key={ym} className="flex flex-col rounded-lg border border-border bg-card px-4 pt-3 pb-1 shadow-card" aria-label={monthLabel(ym)}>
+            <h2 className="flex items-baseline justify-between border-b border-border pb-2.5 text-m-title-3">
               {monthLabel(ym)}
-              <span className="text-caption">{items.length}개</span>
+              <span className="text-caption font-normal text-muted-foreground">{items.length}개</span>
             </h2>
-            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+            <div className="grid grid-cols-1 divide-y divide-border lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0">
               {items.map((v) => (
-                <VideoRow key={v.id} v={v} />
+                <VideoRow key={v.id} v={v} flat />
               ))}
             </div>
           </section>

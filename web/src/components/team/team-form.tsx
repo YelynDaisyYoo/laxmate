@@ -171,6 +171,7 @@ export function TeamFormFields({
   approvalNote,
   extra,
   homePlace = false,
+  placeSlot,
 }: {
   state: TeamFormState;
   set: (p: Partial<TeamFormState>) => void;
@@ -181,6 +182,8 @@ export function TeamFormFields({
   extra?: ReactNode;
   /** ask for the 기본 훈련 장소 here (creating a team) */
   homePlace?: boolean;
+  /** edit screen: the saved home place, changed on its own (saved right away) */
+  placeSlot?: ReactNode;
 }) {
   const errors = showErrors ? teamFormErrors(state, showJersey) : {};
   const [picking, setPicking] = useState(false);
@@ -237,6 +240,7 @@ export function TeamFormFields({
         />
       </Section>
       <Section title="훈련·참여">
+        {placeSlot}
         {homePlace ? (
           <div className="flex flex-col gap-1.5">
             <span className="text-label">기본 훈련 장소 (선택)</span>

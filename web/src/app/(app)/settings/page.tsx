@@ -1,13 +1,14 @@
 "use client";
 
 import { PageHeader } from "@/components/shell/page-header";
-import { ChevronRight, LogOut, Plus } from "lucide-react";
+import { ChevronRight, ClipboardCheck, LogOut, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TeamAvatar } from "@/components/team/team-avatar";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/page";
 import { Segmented } from "@/components/ui/segmented";
+import { useIsAdmin } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
 import { useMyProfile } from "@/lib/me";
 import { HAND_LABEL, LEVEL_LABEL, teamMeta } from "@/lib/teams";
@@ -18,6 +19,7 @@ export default function SettingsPage() {
   const { signOut } = useAuth();
   const router = useRouter();
   const [theme, setTheme] = useTheme();
+  const admin = useIsAdmin();
   const p = me.data?.profile;
   const teams = me.data?.teams ?? [];
 
@@ -103,6 +105,18 @@ export default function SettingsPage() {
           ]}
         />
       </Section>
+
+      {admin.data?.is_admin ? (
+        <Section title="관리자">
+          <Link href="/admin/drills" className="flex min-h-12 items-center justify-between gap-3 rounded-md border border-border bg-card px-4">
+            <span className="flex items-center gap-2 text-[15px] font-semibold">
+              <ClipboardCheck aria-hidden className="size-5" />
+              드릴 검수
+            </span>
+            <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+          </Link>
+        </Section>
+      ) : null}
 
       <Button
         variant="ghost"

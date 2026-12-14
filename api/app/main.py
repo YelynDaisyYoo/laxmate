@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.db import close_pool, open_pool
-from app.routers import drills, health, logs, me, places, schedules, sessions, teams, videos
+from app.routers import admin, drills, health, logs, me, places, schedules, sessions, teams, videos
 
 
 @asynccontextmanager
@@ -34,6 +34,7 @@ def create_app() -> FastAPI:
     app.include_router(schedules.router)
     app.include_router(videos.router)
     app.include_router(logs.router)
+    app.include_router(admin.router)
     return app
 
 

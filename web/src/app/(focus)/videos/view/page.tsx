@@ -1,7 +1,7 @@
 "use client";
 
 import { videoLength } from "@/lib/logs";
-import { CalendarDays, ChevronRight, ExternalLink, Link2, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronRight, ExternalLink, Link2, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -12,13 +12,50 @@ import { Sheet } from "@/components/ui/sheet";
 import { ErrorState, Loading } from "@/components/ui/states";
 import type { VideoDetail } from "@/lib/api/types";
 import { eventWhen } from "@/lib/dates";
-import { embedSrc, useDeleteVideo, useVideo } from "@/lib/videos";
+import { embedSrc, useDeleteVideo, useUpdateVideo, useVideo } from "@/lib/videos";
+import { TextField } from "@/components/ui/field";
+import { Segmented } from "@/components/ui/segmented";
+import { TextArea } from "@/components/ui/textarea";
+
+function EditSheet({ v, onClose }: { v: VideoDetail; onClose: () => void }) {
+  const update = useUpdateVideo(v.id);
+  const [title, setTitle] = useState(v.title);
+  const [memo, setMemo] = useState(v.memo ?? "");
+  const [visibility, setVisibility] = useState(v.visibility);
+  return (
+    <Sheet open onClose={onClose} title="영상 정보 수정">
+      <TextField label="제목" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+      {v.team_id ? (
+        <Segmented
+          label="공개 범위"
+          value={visibility}
+          onChange={setVisibility}
+          options={[
+            { value: "team", label: "팀 전체" },
+            { value: "private", label: "나만" },
+          ]}
+        />
+      ) : null}
+      <TextArea label="메모 (선택)" maxLength={200} value={memo} onChange={(e) => setMemo(e.target.value)} />
+      {update.isError ? <ErrorState error={update.error} /> : null}
+      <Button
+        disabled={!title.trim()}
+        busy={update.isPending}
+        onClick={() => update.mutate({ title: title.trim(), memo: memo.trim() || null, ...(v.team_id ? { visibility } : {}) }, { onSuccess: onClose })}
+      >
+        저장
+      </Button>
+    </Sheet>
+  );
+}
 
 function Player({ v }: { v: VideoDetail }) {
   const router = useRouter();
   const [item, setItem] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [editing, setEditing] = useState(false);
   const remove = useDeleteVideo();
   const current = v.items?.find((i) => i.video_id === item);
   const [y, m, d] = v.recorded_on.split("-").map(Number);
@@ -28,9 +65,9 @@ function Player({ v }: { v: VideoDetail }) {
       step={v.kind === "playlist" ? `재생목록${v.item_count != null ? ` · 영상 ${v.item_count}개` : ""}` : `영상${v.duration_seconds != null ? ` · ${videoLength(v.duration_seconds)}` : ""}`}
       back="/videos"
       action={
-        v.is_mine ? (
-          <button type="button" aria-label="영상 삭제" onClick={() => setConfirm(true)} className="flex size-11 items-center justify-center rounded-md hover:bg-muted">
-            <Trash2 aria-hidden className="size-5" />
+        v.can_edit ? (
+          <button type="button" aria-label="더보기" onClick={() => setMenu(true)} className="flex size-11 items-center justify-center rounded-md hover:bg-muted">
+            <MoreVertical aria-hidden className="size-5" />
           </button>
         ) : null
       }
@@ -113,6 +150,30 @@ function Player({ v }: { v: VideoDetail }) {
           ))}
         </section>
       ) : null}
+      <Sheet open={menu} onClose={() => setMenu(false)} title="영상">
+        <Button
+          variant="outline"
+          onClick={() => {
+            setMenu(false);
+            setEditing(true);
+          }}
+        >
+          <Pencil aria-hidden className="size-4" />
+          정보 수정
+        </Button>
+        <Button
+          variant="outline"
+          className="text-danger"
+          onClick={() => {
+            setMenu(false);
+            setConfirm(true);
+          }}
+        >
+          <Trash2 aria-hidden className="size-4" />
+          목록에서 빼기
+        </Button>
+      </Sheet>
+      {editing ? <EditSheet v={v} onClose={() => setEditing(false)} /> : null}
       <Sheet open={confirm} onClose={() => setConfirm(false)} title="영상을 목록에서 뺄까요?">
         <p className="text-body-sm text-muted-foreground">유튜브에 올린 영상은 그대로 남아요. LaxMate 목록에서만 빠져요.</p>
         <Button variant="destructive" busy={remove.isPending} onClick={() => remove.mutate(v.id, { onSuccess: () => router.replace("/videos") })}>

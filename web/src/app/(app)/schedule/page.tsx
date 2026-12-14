@@ -4,13 +4,13 @@ import { PageHeader } from "@/components/shell/page-header";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Attendance } from "@/components/schedule/attendance";
-import { EventRow, eventSub } from "@/components/schedule/event-row";
+import { SchedulePanel } from "@/components/schedule/side-panel";
+import { EventRow } from "@/components/schedule/event-row";
 import { ButtonLink } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import type { Schedule } from "@/lib/api/types";
-import { addDays, dayHeading, dayKey, dayNumber, eventWhen, monthGrid, startOfDay, time, weekDays, weekday, weekLabel, weekStart } from "@/lib/dates";
+import { addDays, dayHeading, dayKey, dayNumber, monthGrid, startOfDay, time, weekDays, weekday, weekLabel, weekStart } from "@/lib/dates";
 import { useMyProfile } from "@/lib/me";
 import { useSchedules } from "@/lib/schedules";
 import { useTeamScope } from "@/lib/team-scope";
@@ -181,15 +181,7 @@ function MonthView({ items, today, month, setMonth }: { items: Schedule[]; today
       </section>
       <aside className="flex w-[340px] shrink-0 flex-col gap-3.5 self-start rounded-lg border border-border bg-card p-5 shadow-card">
         {sel ? (
-          <>
-            <p className="text-caption text-muted-foreground">{eventWhen(sel.start_at, sel.end_at)}</p>
-            <h2 className="text-title-2">{sel.title}</h2>
-            <p className="text-caption text-muted-foreground">{eventSub(sel)}</p>
-            {sel.team_id ? <Attendance s={sel} /> : null}
-            <ButtonLink href={`/schedule/view?id=${sel.id}`} variant="outline">
-              자세히 보기·응답하기
-            </ButtonLink>
-          </>
+          <SchedulePanel key={sel.id} s={sel} />
         ) : (
           <p className="text-body-sm text-muted-foreground">이번 달 일정이 없어요.</p>
         )}

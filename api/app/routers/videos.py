@@ -24,6 +24,8 @@ select v.id, v.kind, v.youtube_id, v.title, v.thumbnail_url, v.start_seconds, v.
        v.duration_seconds,
        v.recorded_on, v.team_id, v.schedule_id, v.log_id, v.visibility, v.memo, v.created_at,
        v.owner_id, (v.owner_id = auth.uid()) as is_mine,
+       (v.owner_id = auth.uid() or (v.team_id is not null and is_team_admin(v.team_id)))
+         as can_edit,
        coalesce(r.display_name, p.name) as uploader_display_name,
        s.title as schedule_title, s.start_at as schedule_start_at
 from training_videos v
@@ -88,6 +90,7 @@ class VideoOut(BaseModel):
     created_at: datetime
     owner_id: UUID
     is_mine: bool
+    can_edit: bool = False  # uploader or a team admin: may edit or remove it from the list
     uploader_display_name: str | None
     schedule_title: str | None
     schedule_start_at: datetime | None

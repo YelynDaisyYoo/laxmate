@@ -323,3 +323,56 @@ def join_with_code(body: CodeIn, user: User) -> dict[str, Any]:
     if row is None or row["team_id"] is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="코드를 다시 확인해 주세요")
     return row
+
+
+# ── Team report (admins) ────────────────────────────────
+class AreaMinutes(BaseModel):
+    area: str
+    minutes: int
+
+
+class ReportEvent(BaseModel):
+    id: UUID
+    title: str
+    type: str
+    start_at: datetime
+    going: int
+    not_going: int
+    unanswered: int
+
+
+class TeamReportOut(BaseModel):
+    weeks: int
+    members: int
+    trainings: int
+    trainings_prev: int
+    attendance_avg: float | None  # people marked "going", per past training
+    attendance_rate: float | None  # attendance_avg / members, 0–1
+    schedules: int
+    response_rate: float | None  # answers / (members × past schedules), 0–1
+    mood: float | None  # 1–5, only when 3+ people logged; personal logs stay private
+    mood_people: int
+    areas: list[AreaMinutes]
+    upcoming: list[ReportEvent]
+
+
+@router.get("/teams/{team_id}/report", response_model=TeamReportOut)
+def team_report(
+    team_id: UUID, user: User, weeks: Annotated[int, Query(ge=1, le=12)] = 4
+) -> dict[str, Any]:
+    """Admins only: training count, attendance, RSVP answers, team mood and area minutes."""
+    with db_errors(), user_tx(user.claims) as conn:
+        row = conn.execute("select team_report(%s, %s) as r", (team_id, weeks)).fetchone()
+    assert row is not None
+    r = row["r"]
+    members = r["members"] or 0
+    avg = float(r["attendance_avg"]) if r["attendance_avg"] is not None else None
+    possible = members * (r["schedules"] or 0)
+    return {
+        **r,
+        "attendance_avg": avg,
+        "attendance_rate": round(avg / members, 3) if avg is not None and members else None,
+        "response_rate": round(r["answered"] / possible, 3) if possible else None,
+        "mood": float(r["mood"]) if r["mood"] is not None else None,
+        "mood_people": r["mood_people"] or 0,
+    }

@@ -17,6 +17,8 @@ _BY_SQLSTATE = {
     "23514": status.HTTP_422_UNPROCESSABLE_CONTENT,  # check constraint
     "22P02": status.HTTP_422_UNPROCESSABLE_CONTENT,  # bad uuid / enum text
     "P0001": status.HTTP_400_BAD_REQUEST,  # raise exception in our functions
+    "P0002": status.HTTP_404_NOT_FOUND,  # our functions: the row is not there
+    "22023": status.HTTP_422_UNPROCESSABLE_CONTENT,  # our functions: bad argument
 }
 
 _FRIENDLY = {
