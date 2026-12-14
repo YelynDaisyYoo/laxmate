@@ -32,7 +32,7 @@ import {
   writeDraft,
 } from "@/lib/training-draft";
 
-const PHASE_DOT: Record<Phase, string> = { warmup: "bg-phase-warmup", main: "bg-phase-main", cooldown: "bg-phase-cooldown" };
+const PHASE_DOT: Record<Phase, string> = { warmup: "bg-phase-warmup", main: "bg-phase-main", game: "bg-phase-game", cooldown: "bg-phase-cooldown" };
 const SOURCE_LABEL = { picked: "직접 선택", swapped: "교체" } as const;
 
 function sourceLabel(i: DraftItem, d: Draft) {

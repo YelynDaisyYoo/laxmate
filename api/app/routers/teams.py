@@ -89,7 +89,7 @@ class MemberOut(BaseModel):
     title: str | None
     player_role: Literal["field", "goalie"]
     dominant_hand: Literal["right", "left"] | None
-    experience: Literal["beginner", "intermediate", "advanced"]
+    experience: Literal["novice", "beginner", "intermediate", "advanced"]
     joined_at: datetime
 
 

@@ -113,6 +113,7 @@ function ProfileFields({ initial: existing }: { initial: Profile | null }) {
           value={level}
           onChange={setLevel}
           options={[
+            { value: "novice", label: "입문" },
             { value: "beginner", label: "초급" },
             { value: "intermediate", label: "중급" },
             { value: "advanced", label: "상급" },

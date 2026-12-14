@@ -9,4 +9,5 @@ $P -c "drop database if exists laxmate_test" -c "create database laxmate_test"
 $P -d laxmate_test -f "$here/local_stub.sql"
 for f in "$here"/../migrations/*.sql; do $P -d laxmate_test -f "$f"; done
 $P -d laxmate_test -f "$here/../seed/drills_v2.sql"
+$P -d laxmate_test -f "$here/../seed/drills_ko.sql"
 psql -d laxmate_test -f "$here/v2_checks.sql"

@@ -3,11 +3,11 @@
 import math
 from dataclasses import dataclass
 
-from app.engine.types import PHASES, Conditions, EngineDrill, Phase, PhaseBudgets, PlanItem
+from app.engine.types import Conditions, EngineDrill, Phase, PhaseBudgets, PlanItem, active_phases
 from app.llm.validate import LogSummary
 
-PHASE_KO = {"warmup": "워밍업", "main": "메인", "cooldown": "쿨다운"}
-LEVEL_KO = {"beginner": "초급", "intermediate": "중급", "advanced": "고급"}
+PHASE_KO = {"warmup": "워밍업", "main": "메인", "game": "게임", "cooldown": "쿨다운"}
+LEVEL_KO = {"novice": "입문", "beginner": "초급", "intermediate": "중급", "advanced": "고급"}
 GENDER_KO = {"men": "남자", "women": "여자", "mixed": "혼성"}
 SPACE_KO = {"small": "사이드(벽 사용 가능한 좁은 곳)", "half": "하프 코트", "full": "풀 코트"}
 AREA_KO = {
@@ -44,8 +44,9 @@ def build_plan_prompt(
     draft: list[PlanItem],
 ) -> PlanPrompt:
     c = conditions
+    phases = active_phases(budgets)
     by_id = {d.id: d for d in drills}
-    all_ids = list(dict.fromkeys(i for p in PHASES for i in pools[p]))
+    all_ids = list(dict.fromkeys(i for p in phases for i in pools[p]))
     code_to_id = {f"d{n}": i for n, i in enumerate(all_ids, start=1)}
     id_to_code = {i: code for code, i in code_to_id.items()}
 
@@ -58,12 +59,12 @@ def build_plan_prompt(
 
     candidates = "\n\n".join(
         f"[{PHASE_KO[p]} 후보 · 목표 {budgets[p]}분]\n" + "\n".join(describe(i) for i in pools[p])
-        for p in PHASES
+        for p in phases
     )
     draft_text = "\n".join(
         f"{PHASE_KO[p]}: "
         + ", ".join(f"{id_to_code[it.drill_id]}({it.minutes}분)" for it in draft if it.phase == p)
-        for p in PHASES
+        for p in phases
     )
 
     system = "\n".join(
@@ -98,8 +99,8 @@ def build_plan_prompt(
 
 요청: 훈련 목표에 맞게 메인 드릴의 조합과 순서를 다듬고(쉬운 것→경쟁·게임형), 드릴마다 코칭 포인트를 붙여 줘.
 
-출력 형식:
-{{"phases":{{"warmup":[{{"drill":"d1","minutes":5,"coaching_point":"..."}}],"main":[...],"cooldown":[...]}}}}"""  # noqa: E501
+출력 형식 (구간: {", ".join(phases)}):
+{{"phases":{{"warmup":[{{"drill":"d1","minutes":5,"coaching_point":"..."}}],"main":[...]{', "game":[...]' if "game" in phases else ""},"cooldown":[...]}}}}"""  # noqa: E501
     return PlanPrompt(system=system, user=user, code_to_id=code_to_id)
 
 

@@ -5,12 +5,14 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 Difficulty = Literal["beginner", "intermediate", "advanced"]
+# Player experience has one more step below beginner (입문). Drills never carry it.
+Experience = Literal["novice", "beginner", "intermediate", "advanced"]
 ContactLevel = Literal["none", "limited", "full"]
 GenderMode = Literal["men", "women", "mixed"]
 GenderScope = Literal["common", "men", "women"]
 SessionType = Literal["individual", "team"]
 SpaceSize = Literal["small", "half", "full"]
-Phase = Literal["warmup", "main", "cooldown"]
+Phase = Literal["warmup", "main", "game", "cooldown"]
 Format = Literal["sixes", "field"]
 Hand = Literal["right", "left"]
 Area = Literal[
@@ -38,7 +40,9 @@ AREAS: tuple[Area, ...] = (
     "draw_faceoff",
 )
 
-PHASES: tuple[Phase, ...] = ("warmup", "main", "cooldown")
+PHASES: tuple[Phase, ...] = ("warmup", "main", "game", "cooldown")
+# 게임 구간은 게임형 드릴이 조건에 맞을 때만 생긴다(개인 훈련 등에는 없음).
+REQUIRED_PHASES: tuple[Phase, ...] = ("warmup", "main", "cooldown")
 
 
 @dataclass(frozen=True)
@@ -64,6 +68,8 @@ class EngineDrill:
     area: Area | None = None
     # right/left for hand-specific variants; None when either hand works
     hand: Hand | None = None
+    # 1..5 from the v2 drill model; None for drills that only carry `difficulty`
+    level: int | None = None
 
     @property
     def family_key(self) -> str:
@@ -82,7 +88,7 @@ class Conditions:
     balls_available: int
     space: SpaceSize
     has_goalie: bool
-    experience: Difficulty
+    experience: Experience
     target_skills: tuple[str, ...] = ()
     format: Format = "sixes"
     # v2 form: up to two drill areas to focus on, the most contact wanted (never above the
@@ -106,6 +112,11 @@ class PlanItem:
 
 
 PhaseBudgets = dict[Phase, int]
+
+
+def active_phases(budgets: PhaseBudgets) -> list[Phase]:
+    """Phases this session has, in order (game only when it got minutes)."""
+    return [p for p in PHASES if budgets.get(p, 0) > 0]
 
 
 @dataclass

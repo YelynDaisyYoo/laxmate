@@ -60,7 +60,10 @@ jobs:
             ENV=prod
             SUPABASE_URL=${{ vars.SUPABASE_URL }}
             CORS_ORIGINS=${{ vars.CORS_ORIGINS }}
-          # Secret Manager에 아래 세 개가 모두 있어야 배포됨 (kakao-rest-key, youtube-api-key는 2026-12 추가)
+          # Secret Manager에 아래 세 개가 모두 있어야 배포됨
+          # anthropic-api-key는 Max API 크레딧 연결 후(구독 7일 뒤) 등록하고
+          # 아래 줄을 추가한다: ANTHROPIC_API_KEY=anthropic-api-key:latest
+          # 키가 없으면 훈련 생성은 규칙 기반으로 동작한다.
           secrets: |
             DATABASE_URL=database-url:latest
             KAKAO_REST_KEY=kakao-rest-key:latest

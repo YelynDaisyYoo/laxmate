@@ -129,7 +129,10 @@ export function toSavedItems(items: DraftItem[]): SavedItemIn[] {
 
 /** Items in phase order (warm-up, main, cool-down), keeping the order inside each phase. */
 export function byPhase(items: DraftItem[]) {
-  return PHASES.map((phase) => ({ phase, items: items.filter((i) => i.phase === phase) }));
+  // The game phase exists only when the session has game drills.
+  return PHASES.map((phase) => ({ phase, items: items.filter((i) => i.phase === phase) })).filter(
+    (g) => g.phase !== "game" || g.items.length > 0,
+  );
 }
 
 /** Move one item up or down inside its own phase. */
@@ -154,7 +157,7 @@ export function totalMinutes(items: DraftItem[]) {
 /** Problems that would stop the server from saving, written for people. */
 export function draftProblems(items: DraftItem[]): string[] {
   const out: string[] = [];
-  for (const p of PHASES) if (!items.some((i) => i.phase === p)) out.push("워밍업·메인·쿨다운에 드릴이 하나 이상 있어야 해요");
+  for (const p of PHASES) if (p !== "game" && !items.some((i) => i.phase === p)) out.push("워밍업·메인·쿨다운에 드릴이 하나 이상 있어야 해요");
   if (items.length < 3) out.push("드릴이 3개 이상 있어야 저장할 수 있어요");
   if (new Set(items.map((i) => i.drill_id)).size !== items.length) out.push("같은 드릴이 두 번 들어 있어요");
   return [...new Set(out)];

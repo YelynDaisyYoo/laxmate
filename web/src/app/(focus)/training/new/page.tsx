@@ -242,7 +242,8 @@ function NewForm({ team, profile, members }: { team: MyTeam | null; profile: Pro
         value={f.experience}
         onChange={(v) => set("experience", v)}
         options={[
-          { value: "beginner", label: "초급" },
+          { value: "novice", label: "입문" },
+            { value: "beginner", label: "초급" },
           { value: "intermediate", label: "중급" },
           { value: "advanced", label: "상급" },
         ]}

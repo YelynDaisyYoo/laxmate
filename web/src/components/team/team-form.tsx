@@ -191,7 +191,7 @@ export function TeamFormFields({
           />
         </div>
         {errors.league || errors.affiliation ? (
-          <p role="alert" className="text-caption text-danger">
+          <p data-field-error role="alert" className="text-caption text-danger">
             {errors.league ?? errors.affiliation}
           </p>
         ) : null}

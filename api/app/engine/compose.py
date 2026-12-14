@@ -13,10 +13,13 @@ from app.engine.rules import (
     difficulty_rank,
     filter_drills,
     is_cooldown,
+    is_game,
     is_warmup,
+    level_gap,
 )
 from app.engine.types import (
     PHASES,
+    REQUIRED_PHASES,
     ComposeResult,
     Conditions,
     EngineDrill,
@@ -57,17 +60,28 @@ def _js_round(x: float) -> int:
     return math.floor(x + 0.5)
 
 
-def phase_budgets(total_minutes: int) -> PhaseBudgets:
+def phase_budgets(total_minutes: int, with_game: bool = False) -> PhaseBudgets:
     warmup = max(3, _js_round(total_minutes * PHASE_RATIO["warmup"]))
     cooldown = max(MIN_DRILL_MINUTES, _js_round(total_minutes * PHASE_RATIO["cooldown"]))
-    return {"warmup": warmup, "main": total_minutes - warmup - cooldown, "cooldown": cooldown}
+    game = _js_round(total_minutes * PHASE_RATIO["game"]) if with_game else 0
+    # A game slot shorter than a real game is not worth it: give the time to main instead.
+    if game < 8:
+        game = 0
+    main = total_minutes - warmup - cooldown - game
+    budgets: PhaseBudgets = {"warmup": warmup, "main": main, "cooldown": cooldown}
+    if game:
+        budgets["game"] = game
+    return budgets
 
 
 def build_pools(candidates: list[EngineDrill]) -> dict[Phase, list[EngineDrill]]:
-    """Split candidates by phase. Warm-up and cool-down drills never go into main."""
+    """Split candidates by phase. Warm-up and cool-down drills never go into main;
+    game-type drills form their own phase."""
+    core = [d for d in candidates if not is_warmup(d) and not is_cooldown(d)]
     return {
         "warmup": [d for d in candidates if is_warmup(d)],
-        "main": [d for d in candidates if not is_warmup(d) and not is_cooldown(d)],
+        "main": [d for d in core if not is_game(d)],
+        "game": [d for d in core if is_game(d)],
         "cooldown": [d for d in candidates if is_cooldown(d)],
     }
 
@@ -75,7 +89,6 @@ def build_pools(candidates: list[EngineDrill]) -> dict[Phase, list[EngineDrill]]
 def _rank_pool(
     pool: list[EngineDrill], c: Conditions, phase: Phase, random: Callable[[], float]
 ) -> list[EngineDrill]:
-    level = difficulty_rank(c.experience)
     keyed = []
     for d in pool:
         # In main, drills in a focus area go first, then those covering more target skills.
@@ -84,7 +97,7 @@ def _rank_pool(
             target = -sum(1 for s in c.target_skills if s in d.skills)
             if d.area is not None and d.area in c.focus_areas:
                 target -= 10
-        gap = abs(difficulty_rank(d.difficulty) - level)
+        gap = level_gap(d, c.experience)
         keyed.append((target, gap, random(), d))
     keyed.sort(key=lambda k: (k[0], k[1], k[2]))
     return [k[3] for k in keyed]
@@ -189,19 +202,24 @@ def compose_session(
     if not pools["main"]:
         raise NoCandidatesError()
 
-    budgets = phase_budgets(c.total_minutes)
+    budgets = phase_budgets(c.total_minutes, with_game=bool(pools["game"]))
     used: set[str] = set()
     shortage: list[Phase] = []
     by_phase: dict[Phase, list[PlanItem]] = {}
 
     # Fix warm-up and cool-down first so their fallbacks don't clash with main.
-    for phase in ("warmup", "cooldown", "main"):
+    order: list[Phase] = ["warmup", "cooldown", "game", "main"]
+    for phase in [p for p in order if p in budgets]:
         pool = pools[phase]
         if not pool and phase != "main":
             pool = _no_contact_fallback(pools["main"])
             shortage.append(phase)
         ranked = _rank_pool(pool, c, phase, random)
         items, short = fill_phase(ranked, phase, budgets[phase], used)
+        if not items and phase == "game":
+            # No game drill fits after all: its minutes go back to main.
+            budgets["main"] += budgets.pop("game")
+            continue
         if not items:
             raise NoCandidatesError()
         if short and phase not in shortage:
@@ -214,15 +232,18 @@ def compose_session(
         pool = pools[phase] or _no_contact_fallback(pools["main"])
         return [d.id for d in pool]
 
+    out_pools: dict[Phase, list[str]] = {
+        "warmup": pool_ids("warmup"),
+        "main": [d.id for d in pools["main"]],
+        "cooldown": pool_ids("cooldown"),
+    }
+    if "game" in budgets:
+        out_pools["game"] = [d.id for d in pools["game"]]
     return ComposeResult(
         items=[it for p in PHASES for it in by_phase.get(p, [])],
         budgets=budgets,
         shortage=shortage,
-        pools={
-            "warmup": pool_ids("warmup"),
-            "main": [d.id for d in pools["main"]],
-            "cooldown": pool_ids("cooldown"),
-        },
+        pools=out_pools,
     )
 
 
@@ -242,6 +263,8 @@ def regenerate_phase(
     random = seeded_random(default_seed() if seed is None else seed)
     pools = build_pools(filter_drills(drills, c))
     pool = pools[phase] or [d for d in pools["main"] if d.contact_level == "none"]
+    if phase == "game" and not any(it.phase == "game" for it in current):
+        return list(current)  # this session has no game phase
 
     keep = [it for it in current if it.phase != phase]
     in_phase = [it for it in current if it.phase == phase]
@@ -249,9 +272,9 @@ def regenerate_phase(
     family_of = {d.id: d.family_key for d in drills}
     held = keep + pinned
     used = {it.drill_id for it in held} | {family_of.get(it.drill_id, it.drill_id) for it in held}
-    budget = (sum(it.minutes for it in in_phase) or phase_budgets(c.total_minutes)[phase]) - sum(
-        it.minutes for it in pinned
-    )
+    budget = (
+        sum(it.minutes for it in in_phase) or phase_budgets(c.total_minutes).get(phase, 0)
+    ) - sum(it.minutes for it in pinned)
 
     ranked = _rank_pool(pool, c, phase, random)
     # Prefer a different line-up: push the drills already in this phase to the back.
@@ -314,7 +337,7 @@ def find_alternatives(
 
 
 def summarize(items: list[PlanItem]) -> dict[str, int]:
-    total = {"warmup": 0, "main": 0, "cooldown": 0, "total": 0}
+    total = {"warmup": 0, "main": 0, "game": 0, "cooldown": 0, "total": 0}
     for it in items:
         total[it.phase] += it.minutes
         total["total"] += it.minutes
@@ -324,7 +347,7 @@ def summarize(items: list[PlanItem]) -> dict[str, int]:
 def validate_edit(items: list[PlanItem]) -> list[str]:
     """Edited session rules: each phase non-empty, drills ≥ 2 minutes, no duplicates."""
     errors: list[str] = []
-    for phase in PHASES:
+    for phase in REQUIRED_PHASES:
         if not any(it.phase == phase for it in items):
             errors.append("워밍업·메인·쿨다운에 드릴이 하나 이상 있어야 해요.")
     if any(it.minutes < MIN_DRILL_MINUTES for it in items):

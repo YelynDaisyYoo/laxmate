@@ -193,7 +193,10 @@ function Detail({ d, from }: { d: DrillDetail; from: string | null }) {
                 <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary font-display text-[13px] font-bold text-primary-foreground">
                   {n + 1}
                 </span>
-                <span className="text-body">{s}</span>
+                <span className="text-body">
+                  {s.title ? <strong className="block font-semibold">{s.title}</strong> : null}
+                  {s.text}
+                </span>
               </li>
             ))}
           </ol>

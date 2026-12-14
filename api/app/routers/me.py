@@ -27,7 +27,7 @@ def read_me(user: User) -> MeOut:
 class Profile(BaseModel):
     name: str
     gender: Literal["men", "women"]
-    experience: Literal["beginner", "intermediate", "advanced"]
+    experience: Literal["novice", "beginner", "intermediate", "advanced"]
     player_role: Literal["field", "goalie"]
     default_jersey: int | None = None
     dominant_hand: Literal["right", "left"] | None = None
@@ -85,7 +85,7 @@ def read_profile(user: User) -> MyProfileOut:
 class ProfileIn(BaseModel):
     name: str = Field(pattern=r"^[가-힣]{2,10}$", description="한글 본명 2~10자")
     gender: Literal["men", "women"]
-    experience: Literal["beginner", "intermediate", "advanced"]
+    experience: Literal["novice", "beginner", "intermediate", "advanced"]
     player_role: Literal["field", "goalie"] = "field"
     default_jersey: int | None = Field(default=None, ge=1, le=99)
     dominant_hand: Literal["right", "left"] | None = None

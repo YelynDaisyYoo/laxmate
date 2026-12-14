@@ -105,3 +105,18 @@ gcloud run services describe laxmate-api --region "$REGION" --format 'value(stat
 ```
 
 출력된 주소 뒤에 `/health`를 붙여 브라우저에서 열면 `{"status":"ok","env":"prod"}`가 보인다.
+
+## 부록: Anthropic API 키 (AI 훈련 구성·피드백)
+
+키가 없으면 서버는 규칙으로만 훈련을 짜고 피드백을 만든다. Max 요금제의 월 API 크레딧을 쓰는 경우:
+claude.ai **설정 → 결제 → API credits → Link organization**으로 Console 조직을 연결하고, platform.claude.com **API Keys**에서 키를 만든다.
+
+```bash
+RUNTIME_SA=laxmate-api-runtime@consummate-fold-517415-d3.iam.gserviceaccount.com
+read -rs ANTHROPIC_API_KEY   # 붙여넣고 Enter (화면에 안 보임)
+printf '%s' "$ANTHROPIC_API_KEY" | gcloud secrets create anthropic-api-key --data-file=-
+gcloud secrets add-iam-policy-binding anthropic-api-key \
+  --member="serviceAccount:${RUNTIME_SA}" --role="roles/secretmanager.secretAccessor"
+unset ANTHROPIC_API_KEY
+```
+`api-deploy`는 이 비밀이 있어야 배포된다.

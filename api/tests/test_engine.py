@@ -97,7 +97,7 @@ def test_phase_totals_add_up_exactly(total):
     s = summarize(res.items)
     assert s["total"] == total
     for p in PHASES:
-        assert s[p] == res.budgets[p], p
+        assert s[p] == res.budgets.get(p, 0), p
     assert validate_edit(res.items) == []
 
 
