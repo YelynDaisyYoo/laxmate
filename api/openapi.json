@@ -2619,6 +2619,17 @@
             "title": "Drill Id",
             "type": "string"
           },
+          "drill_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drill Level"
+          },
           "drill_name": {
             "title": "Drill Name",
             "type": "string"
@@ -3342,6 +3353,17 @@
             "format": "uuid",
             "title": "Drill Id",
             "type": "string"
+          },
+          "drill_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drill Level"
           },
           "drill_name": {
             "title": "Drill Name",

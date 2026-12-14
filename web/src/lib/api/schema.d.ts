@@ -1552,6 +1552,8 @@ export interface components {
             coaching_point?: string | null;
             /** Drill Id */
             drill_id: string;
+            /** Drill Level */
+            drill_level?: number | null;
             /** Drill Name */
             drill_name: string;
             /** Minutes */
@@ -1798,6 +1800,8 @@ export interface components {
              * Format: uuid
              */
             drill_id: string;
+            /** Drill Level */
+            drill_level?: number | null;
             /** Drill Name */
             drill_name: string;
             /** Is Locked */

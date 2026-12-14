@@ -64,6 +64,7 @@ class GenerateIn(BaseModel):
 class PlanItemOut(BaseModel):
     drill_id: str
     drill_name: str
+    drill_level: int | None = None
     phase: Literal["warmup", "main", "game", "cooldown"]
     minutes: int
     coaching_point: str | None = None
@@ -111,11 +112,13 @@ def generate_session(
             items, generated_by = refined, "rule_llm"
 
     names = {d.id: d.name for d in drills}
+    levels = {d.id: d.level for d in drills}
     return GenerateOut(
         items=[
             PlanItemOut(
                 drill_id=it.drill_id,
                 drill_name=names.get(it.drill_id, ""),
+                drill_level=levels.get(it.drill_id),
                 phase=it.phase,
                 minutes=it.minutes,
                 coaching_point=it.coaching_point,
@@ -184,6 +187,7 @@ class AlternativesIn(DraftIn):
 class SavedItemOut(BaseModel):
     drill_id: UUID
     drill_name: str
+    drill_level: int | None = None
     phase: Literal["warmup", "main", "game", "cooldown"]
     minutes: int
     coaching_point: str | None
@@ -286,7 +290,7 @@ def _read_session(conn: Any, session_id: UUID) -> dict[str, Any]:
     if s is None:
         raise not_found("훈련")
     s["items"] = conn.execute(
-        """select sd.drill_id, d.name as drill_name, sd.phase, sd.minutes, sd.coaching_point,
+        """select sd.drill_id, d.name as drill_name, d.level as drill_level, sd.phase, sd.minutes, sd.coaching_point,
                   sd.is_locked, sd.source, sd.order_index
            from session_drills sd join drills d on d.id = sd.drill_id
            where sd.session_id = %s order by sd.order_index""",
@@ -414,6 +418,7 @@ def rebuild_draft(
     c = body.conditions.to_engine()
     drills = load(user.claims)
     names = {d.id: d.name for d in drills}
+    levels = {d.id: d.level for d in drills}
     current = [PlanItem(str(i.drill_id), i.phase, i.minutes, i.coaching_point) for i in body.items]
     meta = {str(i.drill_id): i for i in body.items}
     locked = frozenset(k for k, i in meta.items() if i.is_locked)
@@ -429,6 +434,7 @@ def rebuild_draft(
             {
                 "drill_id": it.drill_id,
                 "drill_name": names.get(it.drill_id, ""),
+                "drill_level": levels.get(it.drill_id),
                 "phase": it.phase,
                 "minutes": it.minutes,
                 "coaching_point": it.coaching_point

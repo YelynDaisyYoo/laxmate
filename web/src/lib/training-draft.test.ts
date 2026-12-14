@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byPhase, type DraftItem, draftProblems, moveItem, toSavedItems, totalMinutes } from "./training-draft";
+import { byPhase, type DraftItem, draftProblems, moveItem, placeItem, shiftItem, toSavedItems, totalMinutes } from "./training-draft";
 
 const item = (key: string, phase: DraftItem["phase"], drill = key, minutes = 10): DraftItem => ({
   key,
@@ -18,6 +18,18 @@ describe("training draft", () => {
     expect(moveItem(plan, "m2", -1).map((i) => i.key)).toEqual(["w1", "m2", "m1", "m3", "c1"]);
     expect(moveItem(plan, "m1", -1)).toBe(plan); // already first in main: unchanged
     expect(moveItem(plan, "m3", 1)).toBe(plan);
+  });
+  it("shifts items across phase edges", () => {
+    const keys = (xs: DraftItem[]) => xs.map((i) => `${i.key}:${i.phase[0]}`);
+    expect(keys(shiftItem(plan, "m1", -1))).toEqual(["w1:w", "m1:w", "m2:m", "m3:m", "c1:c"]);
+    expect(keys(shiftItem(plan, "m3", 1))).toEqual(["w1:w", "m1:m", "m2:m", "m3:c", "c1:c"]);
+    expect(keys(shiftItem(plan, "m2", 1))).toEqual(["w1:w", "m1:m", "m3:m", "m2:m", "c1:c"]);
+    expect(shiftItem(plan, "w1", -1)).toBe(plan);
+  });
+  it("drops an item before another one or at the end of a phase", () => {
+    const keys = (xs: DraftItem[]) => xs.map((i) => `${i.key}:${i.phase[0]}`);
+    expect(keys(placeItem(plan, "c1", { before: "m2" }))).toEqual(["w1:w", "m1:m", "c1:m", "m2:m", "m3:m"]);
+    expect(keys(placeItem(plan, "w1", { endOf: "main" }))).toEqual(["m1:m", "m2:m", "m3:m", "w1:m", "c1:c"]);
   });
   it("puts items back in phase order", () => {
     const mixed = [item("c1", "cooldown"), item("m1", "main"), item("w1", "warmup")];

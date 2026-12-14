@@ -162,3 +162,56 @@ export function draftProblems(items: DraftItem[]): string[] {
   if (new Set(items.map((i) => i.drill_id)).size !== items.length) out.push("같은 드릴이 두 번 들어 있어요");
   return [...new Set(out)];
 }
+
+/** Phase order of the items, kept stable inside each phase. */
+function sortByPhase(items: DraftItem[]): DraftItem[] {
+  return PHASES.flatMap((p) => items.filter((i) => i.phase === p));
+}
+
+/**
+ * Move one item a step up or down through the whole plan. At the top or bottom of its phase it
+ * crosses into the neighbouring phase (end of the one above, start of the one below).
+ */
+export function shiftItem(items: DraftItem[], key: string, dir: -1 | 1): DraftItem[] {
+  const list = sortByPhase(items);
+  const i = list.findIndex((x) => x.key === key);
+  const it = list[i];
+  if (!it) return items;
+  const phases = byPhase(list).map((g) => g.phase);
+  const samePhase = list.filter((x) => x.phase === it.phase);
+  const pos = samePhase.indexOf(it);
+  const edge = dir < 0 ? pos === 0 : pos === samePhase.length - 1;
+  if (edge) {
+    const next = phases[phases.indexOf(it.phase) + dir];
+    if (!next) return items;
+    const moved = { ...it, phase: next };
+    const rest = list.filter((x) => x.key !== key);
+    const target = rest.filter((x) => x.phase === next);
+    if (dir < 0) {
+      const after = target.at(-1);
+      const at = after ? rest.indexOf(after) + 1 : rest.findIndex((x) => PHASES.indexOf(x.phase) > PHASES.indexOf(next));
+      rest.splice(at < 0 ? rest.length : at, 0, moved);
+    } else {
+      const before = target[0];
+      const at = before ? rest.indexOf(before) : rest.findIndex((x) => PHASES.indexOf(x.phase) > PHASES.indexOf(next));
+      rest.splice(at < 0 ? rest.length : at, 0, moved);
+    }
+    return sortByPhase(rest);
+  }
+  return moveItem(list, key, dir);
+}
+
+/** Put an item just before another one (taking that one's phase), or at the end of a phase. */
+export function placeItem(items: DraftItem[], key: string, target: { before: string } | { endOf: Phase }): DraftItem[] {
+  const it = items.find((x) => x.key === key);
+  if (!it) return items;
+  const rest = sortByPhase(items.filter((x) => x.key !== key));
+  if ("before" in target) {
+    const at = rest.findIndex((x) => x.key === target.before);
+    if (at < 0) return items;
+    rest.splice(at, 0, { ...it, phase: rest[at]!.phase });
+  } else {
+    rest.push({ ...it, phase: target.endOf });
+  }
+  return sortByPhase(rest);
+}
