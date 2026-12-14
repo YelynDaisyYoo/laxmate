@@ -290,8 +290,8 @@ def _read_session(conn: Any, session_id: UUID) -> dict[str, Any]:
     if s is None:
         raise not_found("훈련")
     s["items"] = conn.execute(
-        """select sd.drill_id, d.name as drill_name, d.level as drill_level, sd.phase, sd.minutes, sd.coaching_point,
-                  sd.is_locked, sd.source, sd.order_index
+        """select sd.drill_id, d.name as drill_name, d.level as drill_level, sd.phase,
+                  sd.minutes, sd.coaching_point, sd.is_locked, sd.source, sd.order_index
            from session_drills sd join drills d on d.id = sd.drill_id
            where sd.session_id = %s order by sd.order_index""",
         (session_id,),

@@ -4139,6 +4139,11 @@
             "title": "Areas",
             "type": "array"
           },
+          "attended": {
+            "default": 0,
+            "title": "Attended",
+            "type": "integer"
+          },
           "bars": {
             "items": {
               "$ref": "#/components/schemas/Bar"
@@ -4180,6 +4185,16 @@
           "sessions": {
             "title": "Sessions",
             "type": "integer"
+          },
+          "streak_weeks": {
+            "default": 0,
+            "title": "Streak Weeks",
+            "type": "integer"
+          },
+          "this_week_logged": {
+            "default": false,
+            "title": "This Week Logged",
+            "type": "boolean"
           },
           "total_minutes": {
             "title": "Total Minutes",

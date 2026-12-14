@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play } from "lucide-react";
+import { Maximize2, Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Diagram, type DiagramStep, type Frame, type Pt, frames as replay, goals, isDiagram, lineKinds, type LineKind, loopPaths, nearestGoal, pathFor, px, shorten, VIEW } from "@/lib/diagram";
 
@@ -28,14 +28,24 @@ type Props = {
   tone?: "light" | "dark";
   /** start on this step (0-based) */
   initialStep?: number;
+  /** controlled step (0-based); the component reports changes with onStepChange */
+  step?: number;
   onStepChange?: (i: number) => void;
+  /** only the court, with a "크게 보기" button when onExpand is given (run mode) */
+  compact?: boolean;
+  onExpand?: () => void;
 };
 
-export function DrillDiagram({ diagram, steps, tone = "light", initialStep = 0, onStepChange }: Props) {
+export function DrillDiagram({ diagram, steps, tone = "light", initialStep = 0, step: controlled, onStepChange, compact, onExpand }: Props) {
   const d = isDiagram(diagram) ? diagram : null;
   const all = useMemo(() => (d ? replay(d) : []), [d]);
   const count = all.length;
-  const [step, setStep] = useState(Math.min(initialStep, Math.max(0, count - 1)));
+  const [inner, setInner] = useState(Math.min(initialStep, Math.max(0, count - 1)));
+  const step = Math.min(controlled ?? inner, Math.max(0, count - 1));
+  const setStep = (i: number) => {
+    setInner(i);
+    onStepChange?.(i);
+  };
   const [moved, setMoved] = useState(false);
   const [playing, setPlaying] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -52,7 +62,7 @@ export function DrillDiagram({ diagram, steps, tone = "light", initialStep = 0, 
         if (!moved) setMoved(true);
         else if (step < count - 1) {
           setMoved(false);
-          setStep(step + 1);
+          setInner(step + 1);
           onStepChange?.(step + 1);
         } else setPlaying(false);
       },
@@ -69,14 +79,10 @@ export function DrillDiagram({ diagram, steps, tone = "light", initialStep = 0, 
     setPlaying(false);
     setMoved(false);
     setStep(i);
-    onStepChange?.(i);
   };
   const toggle = () => {
     if (playing) return setPlaying(false);
-    if (moved && step === count - 1) {
-      setStep(0);
-      onStepChange?.(0);
-    }
+    if (moved && step === count - 1) setStep(0);
     setMoved(false);
     setPlaying(true);
   };
@@ -86,6 +92,22 @@ export function DrillDiagram({ diagram, steps, tone = "light", initialStep = 0, 
   const frame = all[step];
   const cur = d.steps[step];
   if (!frame || !cur) return null;
+  if (compact)
+    return (
+      <div className="relative overflow-hidden rounded-lg border-4 border-secondary" style={{ background: C.court }}>
+        <Court d={d} f={frame} s={cur} moved={false} />
+        {onExpand ? (
+          <button
+            type="button"
+            onClick={onExpand}
+            className="absolute right-2 bottom-2 flex h-10 items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-bold text-[#14213D] shadow-card focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Maximize2 aria-hidden className="size-4" />
+            크게 보기
+          </button>
+        ) : null}
+      </div>
+    );
   return (
     <div className="flex flex-col gap-3">
       <div className={"overflow-hidden rounded-lg " + (dark ? "border-4 border-[#C9D3E0]" : "")} style={{ background: C.court }}>

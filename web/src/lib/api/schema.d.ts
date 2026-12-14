@@ -2037,6 +2037,11 @@ export interface components {
         StatsOut: {
             /** Areas */
             areas: components["schemas"]["AreaShare"][];
+            /**
+             * Attended
+             * @default 0
+             */
+            attended: number;
             /** Bars */
             bars: components["schemas"]["Bar"][];
             /** Log Count */
@@ -2052,6 +2057,16 @@ export interface components {
             previous_minutes: number | null;
             /** Sessions */
             sessions: number;
+            /**
+             * Streak Weeks
+             * @default 0
+             */
+            streak_weeks: number;
+            /**
+             * This Week Logged
+             * @default false
+             */
+            this_week_logged: boolean;
             /** Total Minutes */
             total_minutes: number;
             /** Video Count */
