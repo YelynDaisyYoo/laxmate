@@ -99,3 +99,16 @@ export function useDeleteSession() {
 export const PHASES = ["warmup", "main", "game", "cooldown"] as const;
 export type Phase = (typeof PHASES)[number];
 export const PHASE_LABEL: Record<Phase, string> = { warmup: "워밍업", main: "메인", game: "게임", cooldown: "쿨다운" };
+
+/** Rename a saved session or mark it as a template. */
+export function usePatchSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; title?: string; is_template?: boolean }) =>
+      call<Session>(api.PATCH("/sessions/{session_id}", { params: { path: { session_id: id } }, body })),
+    onSuccess: (s) => {
+      qc.setQueryData(sessionKeys.one(s.id), s);
+      void qc.invalidateQueries({ queryKey: sessionKeys.all });
+    },
+  });
+}

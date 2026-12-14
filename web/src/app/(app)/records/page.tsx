@@ -1,9 +1,10 @@
 "use client";
 
+import { PageHeader } from "@/components/shell/page-header";
 import { ChevronRight, CloudUpload, Video } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Segmented } from "@/components/ui/segmented";
+import { MiniToggle } from "@/components/ui/segmented";
 import { ErrorState, Loading } from "@/components/ui/states";
 import type { Area, Stats } from "@/lib/api/types";
 import { AREA_LABEL } from "@/lib/drills";
@@ -49,7 +50,7 @@ function Bars({ s }: { s: Stats }) {
 
 function Areas({ s }: { s: Stats }) {
   const total = s.areas.reduce((n, a) => n + a.minutes, 0);
-  if (!total) return <p className="text-body-sm text-muted-foreground">끝낸 드릴이 쌓이면 영역별 비중을 보여 드려요.</p>;
+  if (!total) return <p className="text-body-sm text-muted-foreground">끝낸 드릴이 쌓이면 기술별 비중을 보여 드려요.</p>;
   const top = s.areas.slice(0, 4);
   const rest = s.areas.slice(4).reduce((n, a) => n + a.minutes, 0);
   const parts = [...top.map((a) => ({ label: AREA_LABEL[a.area as Area] ?? "기타", minutes: a.minutes })), ...(rest ? [{ label: "기타", minutes: rest }] : [])];
@@ -105,13 +106,11 @@ export default function Page() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-caption text-muted-foreground">내 기록</p>
-          <h1 className="text-m-title-1 lg:text-title-1">기록</h1>
-        </div>
-        <div className="w-48">
-          <Segmented<Period>
+      <PageHeader
+        title="기록"
+        overline="개인"
+        right={
+          <MiniToggle<Period>
             label="기간"
             value={period}
             onChange={setPeriod}
@@ -121,8 +120,8 @@ export default function Page() {
               { value: "all", label: "전체" },
             ]}
           />
-        </div>
-      </div>
+        }
+      />
 
       {waiting.length ? (
         <p role="status" className="flex items-center gap-2 rounded-md bg-warning-subtle px-3 py-2 text-body-sm">
@@ -151,10 +150,10 @@ export default function Page() {
             </p>
             <Bars s={s} />
           </Card>
-          <Card title="영역별 비중" aside={areaTotal ? `약한 손 ${Math.round((s.weak_hand_minutes / areaTotal) * 100)}%` : undefined}>
+          <Card title="기술별 비중" aside={areaTotal ? `약한 손 ${Math.round((s.weak_hand_minutes / areaTotal) * 100)}%` : undefined}>
             <Areas s={s} />
           </Card>
-          <Card title="집중·자신감 추이" aside="5점 · 최근 6주">
+          <Card title="멘탈 점수 추이" aside="5점 · 최근 6주">
             <Mental s={s} />
             <p className="flex gap-4 text-caption text-muted-foreground">
               <span className="flex items-center gap-1.5">
@@ -169,7 +168,7 @@ export default function Page() {
           </Card>
           <div className="flex flex-col gap-2">
             <Link href="/records/logs" className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 shadow-card">
-              <span className="text-[15px] font-semibold">훈련 기록 {s.log_count}개 · 피드백</span>
+              <span className="text-[15px] font-semibold">훈련 기록 {s.log_count}개 · AI 피드백</span>
               <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
             </Link>
             <Link href="/videos" className="flex min-h-14 items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 shadow-card">

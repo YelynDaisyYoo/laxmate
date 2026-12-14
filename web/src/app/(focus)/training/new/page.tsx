@@ -1,21 +1,21 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useRef, useState } from "react";
 import { Stepper } from "@/components/training/stepper";
 import { Button, Spinner } from "@/components/ui/button";
 import { TaskPage } from "@/components/ui/page";
 import { Segmented } from "@/components/ui/segmented";
 import { ErrorState, Loading } from "@/components/ui/states";
 import { Switch } from "@/components/ui/switch";
-import type { Area, Conditions, MyTeam, Profile } from "@/lib/api/types";
-import { AREA_LABEL } from "@/lib/drills";
+import type { Area, Conditions, DrillCard, MyTeam, Profile } from "@/lib/api/types";
+import { AREA_LABEL, shortName, useDrills } from "@/lib/drills";
 import { useMyProfile } from "@/lib/me";
 import { useGenerate } from "@/lib/sessions";
 import { useTeam } from "@/lib/teams";
 import { useTeamScope } from "@/lib/team-scope";
-import { toDraftItems, writeDraft } from "@/lib/training-draft";
+import { itemKey, toDraftItems, writeDraft } from "@/lib/training-draft";
 import { dayKey } from "@/lib/dates";
 
 const FOCUS: Area[] = ["fundamentals", "offense", "defense", "clear", "ride", "goalie", "game", "agility", "draw_faceoff"];
@@ -94,7 +94,18 @@ function GenerateProgress({ c, onCancel }: { c: Conditions; onCancel: () => void
   );
 }
 
-function NewForm({ team, profile, members }: { team: MyTeam | null; profile: Profile | null | undefined; members: number | undefined }) {
+function NewForm({
+  team,
+  profile,
+  members,
+  withDrill,
+}: {
+  team: MyTeam | null;
+  profile: Profile | null | undefined;
+  members: number | undefined;
+  /** a drill picked from its detail page ("훈련에 넣기") that goes into the new training */
+  withDrill?: DrillCard;
+}) {
   const router = useRouter();
   const [f, setF] = useState<Form>(() => initial(team, members, profile));
   const gen = useGenerate();
@@ -141,7 +152,12 @@ function NewForm({ team, profile, members }: { team: MyTeam | null; profile: Pro
             conditions,
             generatedBy: out.generated_by,
             llmFellBack: out.generated_by === "rule",
-            items: toDraftItems(out.items),
+            items: withDrill && !out.items.some((i) => i.drill_id === withDrill.id)
+              ? [
+                  ...toDraftItems(out.items),
+                  { key: itemKey(), drill_id: withDrill.id, phase: "main", minutes: withDrill.default_minutes, coaching_point: null, is_locked: true, source: "picked" },
+                ]
+              : toDraftItems(out.items),
             dirty: true,
           });
           router.replace("/training/build");
@@ -177,6 +193,11 @@ function NewForm({ team, profile, members }: { team: MyTeam | null; profile: Pro
       }
     >
       {gen.isError ? <ErrorState error={gen.error} /> : null}
+      {withDrill ? (
+        <p role="status" className="rounded-md bg-secondary px-3 py-2.5 text-body-sm text-secondary-foreground">
+          <strong>{shortName(withDrill.name)}</strong> 드릴을 확정해서 메인에 넣어 훈련을 만들어요.
+        </p>
+      ) : null}
 
       <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card" aria-label="인원과 장비">
         {isTeam ? <Stepper label="인원" value={f.players} unit="명" min={2} max={30} onChange={(v) => set("players", v)} /> : null}
@@ -259,7 +280,10 @@ function NewForm({ team, profile, members }: { team: MyTeam | null; profile: Pro
   );
 }
 
-export default function Page() {
+function Page() {
+  const withId = useSearchParams().get("with");
+  const drills = useDrills();
+  const withDrill = withId ? drills.data?.find((d) => d.id === withId) : undefined;
   const me = useMyProfile();
   const scope = useTeamScope(me.data?.teams);
   const teamId = scope.current?.team_id ?? null;
@@ -276,6 +300,15 @@ export default function Page() {
       team={scope.current}
       profile={me.data?.profile}
       members={team.data?.member_count}
+      withDrill={withDrill}
     />
+  );
+}
+
+export default function NewTrainingPage() {
+  return (
+    <Suspense>
+      <Page />
+    </Suspense>
   );
 }

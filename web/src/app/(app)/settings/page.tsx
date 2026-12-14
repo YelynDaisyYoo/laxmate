@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/shell/page-header";
 import { ChevronRight, LogOut, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,7 +23,7 @@ export default function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-m-title-1 lg:text-title-1">내 정보</h1>
+      <PageHeader title="내 정보" />
 
       {p ? (
         <Link

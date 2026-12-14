@@ -11,12 +11,13 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { TaskPage } from "@/components/ui/page";
 import { Sheet } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
 import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { ApiError } from "@/lib/api/client";
 import type { DrillCard } from "@/lib/api/types";
 import { AREA_LABEL, CONTACT_LABEL, players, shortName, SPACE_LABEL } from "@/lib/drills";
 import { useDrills } from "@/lib/drills";
-import { PHASE_LABEL, type Phase, useAlternatives, useDeleteSession, useGenerate, useRebuild, useSaveSession, useSession } from "@/lib/sessions";
+import { PHASE_LABEL, type Phase, useAlternatives, useDeleteSession, useGenerate, usePatchSession, useRebuild, useSaveSession, useSession } from "@/lib/sessions";
 import {
   byPhase,
   type Draft,
@@ -340,7 +341,7 @@ function Reorder({
   );
 }
 
-function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; savedId: string | null }) {
+function Builder({ draft, canEdit, savedId, isTemplate }: { draft: Draft; canEdit: boolean; savedId: string | null; isTemplate?: boolean }) {
   const router = useRouter();
   const { update } = useDraft();
   const drills = useDrills();
@@ -359,6 +360,7 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
   const save = useSaveSession();
   const remove = useDeleteSession();
   const retry = useGenerate();
+  const patchSession = usePatchSession();
 
   const c = draft.conditions;
   const total = totalMinutes(draft.items);
@@ -644,6 +646,15 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
             </button>
           ) : null}
           {savedId && canEdit ? (
+            <Switch
+              label="템플릿으로 저장"
+              description="훈련 목록의 템플릿에 모아 두고 다시 써요"
+              checked={!!isTemplate}
+              disabled={patchSession.isPending}
+              onChange={(v) => patchSession.mutate({ id: savedId, is_template: v })}
+            />
+          ) : null}
+          {savedId && canEdit ? (
             <button type="button" onClick={() => setConfirmDelete(true)} className="hidden min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-destructive lg:flex">
               <Trash2 aria-hidden className="size-4" />
               훈련 삭제
@@ -665,7 +676,7 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
               </div>
             </div>
           ) : null}
-          {[rebuild.error, retry.error, save.error, remove.error].map((e, n) => (e ? <ErrorState key={n} error={e} /> : null))}
+          {[rebuild.error, retry.error, save.error, remove.error, patchSession.error].map((e, n) => (e ? <ErrorState key={n} error={e} /> : null))}
           {phaseList}
           {savedId && canEdit ? (
             <button type="button" onClick={() => setConfirmDelete(true)} className="mt-2 flex min-h-11 items-center gap-1.5 self-center text-[13px] font-semibold text-destructive lg:hidden">
@@ -790,7 +801,7 @@ function BuildPage() {
           <Loading />
         </TaskPage>
       );
-    return <Builder draft={draft} canEdit={session.data.can_edit} savedId={id} />;
+    return <Builder draft={draft} canEdit={session.data.can_edit} savedId={id} isTemplate={session.data.is_template} />;
   }
 
   if (!draft || draft.sessionId)

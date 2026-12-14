@@ -589,6 +589,18 @@
             ],
             "title": "Stage",
             "type": "string"
+          },
+          "thumb": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb"
           }
         },
         "required": [
@@ -883,6 +895,18 @@
             },
             "title": "Themes",
             "type": "array"
+          },
+          "thumb": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb"
           }
         },
         "required": [

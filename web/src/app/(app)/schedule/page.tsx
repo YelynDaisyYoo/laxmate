@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/shell/page-header";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -216,28 +217,28 @@ export default function SchedulePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-body-sm text-muted-foreground lg:hidden">{weekLabel(day)}</p>
-          <p className="hidden text-body-sm text-muted-foreground lg:block">{scope.current ? `${scope.current.name} · 팀 일정과 내 일정` : "내 일정"}</p>
-          <h1 className="text-m-title-1 lg:text-title-1">일정</h1>
-        </div>
-        <div className="hidden lg:block">
-          <ButtonLink href={newHref} variant="primary">
-            <Plus aria-hidden className="size-4" />
-            일정 만들기
-          </ButtonLink>
-        </div>
-      </div>
+      <PageHeader
+        title="일정"
+        overline={weekLabel(day)}
+        right={
+          <span className="hidden lg:block">
+            <ButtonLink href={newHref} variant="primary">
+              <Plus aria-hidden className="size-4" />
+              일정 만들기
+            </ButtonLink>
+          </span>
+        }
+      />
       <div className="lg:max-w-md">
         <Segmented<Filter>
           label="일정 종류"
+          hideLabel
           value={filter}
           onChange={setFilter}
           options={[
-            { value: "all", label: "전체" },
             { value: "team", label: "우리 팀" },
-            { value: "games", label: "경기" },
+            { value: "games", label: "경기 일정" },
+            { value: "all", label: "전체" },
           ]}
         />
       </div>

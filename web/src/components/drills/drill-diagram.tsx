@@ -361,3 +361,46 @@ function LegendLine({ kind }: { kind: LineKind }) {
     </>
   );
 }
+
+/** A small picture for drill lists: the court, everyone as a dot, and the busiest step's lines. */
+export function DiagramThumb({ diagram, className = "" }: { diagram: unknown; className?: string }) {
+  const d = isDiagram(diagram) ? diagram : null;
+  const pic = useMemo(() => {
+    if (!d) return null;
+    const all = replay(d);
+    const weight = (s: DiagramStep) => (s.moves?.length ?? 0) + (s.passes?.length ?? 0) * 1.2 + (s.shot ? 1.5 : 0) + (s.roll ? 1 : 0);
+    let best = 0;
+    d.steps.forEach((s, i) => {
+      if (weight(s) > weight(d.steps[best]!)) best = i;
+    });
+    return { f: all[best]!, s: d.steps[best]! };
+  }, [d]);
+  if (!d || !pic) return <span aria-hidden className={"block rounded-md bg-secondary " + className} />;
+  const { f, s } = pic;
+  const line = (a: Pt, b: Pt) => {
+    const [p, q] = [px(a), px(b)];
+    return `M${p[0]} ${p[1]} L${q[0]} ${q[1]}`;
+  };
+  return (
+    <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} aria-hidden className={"block rounded-md " + className} style={{ background: C.court }}>
+      <rect x={6} y={6} width={VIEW.w - 12} height={VIEW.h - 12} rx={8} fill="none" stroke={C.line} strokeWidth={6} />
+      {goals(d.court).map((g, i) => {
+        const [x, y] = px(g);
+        return <circle key={i} cx={x} cy={y} r={24} fill="none" stroke={C.line} strokeWidth={5} />;
+      })}
+      {(s.moves ?? []).map((m, i) => (f.at[m.who] ? <path key={`m${i}`} d={line(f.at[m.who]!, m.to)} stroke={C.navy} strokeWidth={9} strokeLinecap="round" /> : null))}
+      {(s.passes ?? []).map((p, i) =>
+        f.end[p.from] && f.end[p.to] && p.from !== p.to ? (
+          <path key={`p${i}`} d={line(f.end[p.from]!, f.end[p.to]!)} stroke={C.navy} strokeWidth={8} strokeDasharray="18 14" strokeLinecap="round" />
+        ) : null,
+      )}
+      {s.shot && f.end[s.shot.from] ? (
+        <path d={line(f.end[s.shot.from]!, s.shot.to ?? nearestGoal(d.court, f.end[s.shot.from]!) ?? f.end[s.shot.from]!)} stroke={C.cherry} strokeWidth={9} strokeLinecap="round" />
+      ) : null}
+      {d.players.map((p) => {
+        const [x, y] = px(f.at[p.id] ?? p.at);
+        return <circle key={p.id} cx={x} cy={y} r={15} fill={p.side === "b" ? C.white : p.side === "c" ? C.ice : C.navy} stroke={p.side === "b" ? C.cherry : C.navy} strokeWidth={p.side === "a" ? 0 : 6} />;
+      })}
+    </svg>
+  );
+}

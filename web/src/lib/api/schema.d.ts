@@ -917,6 +917,10 @@ export interface components {
              * @enum {string}
              */
             stage: "easy" | "standard" | "hard";
+            /** Thumb */
+            thumb?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** DrillDetail */
         DrillDetail: {
@@ -1006,6 +1010,10 @@ export interface components {
             steps: components["schemas"]["StepOut"][];
             /** Themes */
             themes: components["schemas"]["ThemeOut"][];
+            /** Thumb */
+            thumb?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** FamilyMember */
         FamilyMember: {
