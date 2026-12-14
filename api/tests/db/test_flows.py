@@ -641,6 +641,15 @@ def test_drill_diagrams_reach_every_version(api):
         assert len(anim["steps"]) == len(d["steps"])
 
 
+def test_every_drill_has_a_diagram_with_one_frame_per_step(api):
+    rows = api.get("/drills", headers=auth("yerin")).json()
+    assert len(rows) == 300
+    for r in rows:
+        d = api.get(f"/drills/{r['id']}", headers=auth("yerin")).json()
+        assert d["animation"] and d["animation"]["v"] == 1, d["name"]
+        assert len(d["animation"]["steps"]) == len(d["steps"]), d["name"]
+
+
 def test_save_and_unsave_drill_is_private(api):
     rows = api.get("/drills", headers=auth("mina")).json()
     target = rows[5]["id"]

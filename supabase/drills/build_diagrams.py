@@ -3,6 +3,7 @@
 Each base drill's diagram also goes to its easier/harder and left-hand versions. Those
 versions have one extra first step (the grip or the change), so they get one extra frame
 first in which nobody moves.
+Writes drill_diagrams.sql (all rows) and drill_diagrams_part1~3.sql (for the SQL editor).
 Usage: python3 supabase/drills/build_diagrams.py [--json out.json]
 """
 
@@ -10,12 +11,16 @@ import json
 import sys
 from pathlib import Path
 
-from diagram_dsl import check
+from diagram_dsl import check, separate
 from diagrams_a import DIAGRAMS as A
+from diagrams_b import DIAGRAMS as B
+from diagrams_c import DIAGRAMS as C
+from diagrams_d import DIAGRAMS as DD
+from diagrams_e import DIAGRAMS as E
 
 HERE = Path(__file__).parent
 SEED = HERE.parent / "seed"
-BATCHES = [A]
+BATCHES = [A, B, C, DD, E]
 
 
 def load() -> dict:
@@ -24,7 +29,7 @@ def load() -> dict:
         for k, v in batch.items():
             if k in out:
                 raise SystemExit(f"{k}: diagram written twice")
-            out[k] = v
+            out[k] = separate(v)
     return out
 
 
@@ -69,6 +74,13 @@ def main() -> None:
                 f"update drills set animation = '{sql(vd)}'::jsonb where slug = '{v['key']}';"
             )
     (SEED / "drill_diagrams.sql").write_text("\n".join(lines) + "\n")
+    # The Supabase SQL editor takes the same rows in three smaller files.
+    head, body = lines[:2], lines[2:]
+    for n in range(3):
+        part = body[n * 100 : (n + 1) * 100]
+        (SEED / f"drill_diagrams_part{n + 1}.sql").write_text(
+            "\n".join([*head, *part]) + "\n"
+        )
     print(f"{len(diagrams)} diagrams ok")
 
     if "--json" in sys.argv:

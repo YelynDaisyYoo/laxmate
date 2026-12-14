@@ -25,10 +25,10 @@ describe("diagram frames", () => {
     expect(f[0]!.ballsEnd[0]).toEqual([72.4, 27.6]);
     expect(f[0]!.ballsEnd[1]).toEqual([50, 10]);
     // the shot ends in the goal
-    expect(f[1]!.ballsEnd[0]).toEqual([50, 47]);
+    expect(f[1]!.ballsEnd[0]).toEqual([50, 41]);
     // A1 picks up the nearest loose ball, not the one in the goal
     expect(f[2]!.ballsEnd[1]).toEqual([50.4, 9.6]);
-    expect(f[2]!.ballsEnd[0]).toEqual([50, 47]);
+    expect(f[2]!.ballsEnd[0]).toEqual([50, 41]);
   });
 
   it("finds the nearest goal and rejects other shapes", () => {

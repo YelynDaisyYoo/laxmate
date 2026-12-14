@@ -19,6 +19,8 @@ export type DiagramStep = {
   scoop?: { who: string };
   /** these players put their ball down where they end up */
   drop?: string[];
+  /** a ball rolled or tossed along the ground to a spot (a coach feeding a ground ball) */
+  roll?: { from: string; to: Pt };
 };
 export type Diagram = {
   v: 1;
@@ -41,7 +43,7 @@ const SY = (VIEW.h - PAD * 2) / 54;
 export const px = ([x, y]: Pt): Pt => [PAD + x * SX, PAD + y * SY];
 
 export function goals(court: Court): Pt[] {
-  if (court === "half") return [[50, 47]];
+  if (court === "half") return [[50, 41]];
   if (court === "full") return [[9, 27], [91, 27]];
   return [];
 }
@@ -54,7 +56,7 @@ export function nearestGoal(court: Court, from: Pt): Pt | null {
 
 const dist = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-export type LineKind = "run" | "dodge" | "pass" | "shot";
+export type LineKind = "run" | "dodge" | "pass" | "shot" | "roll";
 
 /** Which kinds of line a diagram uses, for its legend. */
 export function lineKinds(d: Diagram): LineKind[] {
@@ -63,8 +65,9 @@ export function lineKinds(d: Diagram): LineKind[] {
     for (const m of s.moves ?? []) used.add(m.kind === "dodge" ? "dodge" : "run");
     if (s.passes?.length) used.add("pass");
     if (s.shot) used.add("shot");
+    if (s.roll) used.add("roll");
   }
-  return (["run", "dodge", "pass", "shot"] as const).filter((k) => used.has(k));
+  return (["run", "dodge", "pass", "shot", "roll"] as const).filter((k) => used.has(k));
 }
 
 export function isDiagram(v: unknown): v is Diagram {
@@ -113,6 +116,13 @@ export function frames(d: Diagram): Frame[] {
     for (const p of s.passes ?? []) {
       const b = balls.find((x) => x.holder === p.from);
       if (b) b.holder = p.to;
+    }
+    if (s.roll) {
+      const b = balls.find((x) => x.holder === s.roll!.from);
+      if (b) {
+        b.holder = null;
+        b.spot = s.roll.to;
+      }
     }
     if (s.shot) {
       const b = balls.find((x) => x.holder === s.shot!.from);

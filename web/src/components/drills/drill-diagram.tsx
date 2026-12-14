@@ -11,6 +11,7 @@ const C = {
   navy: "#14213D",
   cherry: "#E01E3C",
   ice: "#B8DDF2",
+  slate: "#4A5872",
   cone: "#F08A24",
   white: "#FFFFFF",
 };
@@ -143,7 +144,7 @@ function Court({ d, f, s, moved }: { d: Diagram; f: Frame; s: DiagramStep; moved
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label={d.alt} className="block h-auto w-full">
       <defs>
-        {(["navy", "cherry"] as const).map((k) => (
+        {(["navy", "cherry", "slate"] as const).map((k) => (
           <marker key={k} id={`ah-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
             <path d="M0 0 L10 5 L0 10 z" fill={C[k]} />
           </marker>
@@ -189,6 +190,17 @@ function Court({ d, f, s, moved }: { d: Diagram; f: Frame; s: DiagramStep; moved
           }
           return <path key={`p${i}`} d={pathFor(from, shorten(p.via ?? from, to), p.via)} {...dash} />;
         })}
+        {s.roll && f.at[s.roll.from] ? (
+          <path
+            d={pathFor(f.at[s.roll.from]!, s.roll.to)}
+            fill="none"
+            stroke={C.slate}
+            strokeWidth={3}
+            strokeDasharray="0.1 6"
+            strokeLinecap="round"
+            markerEnd="url(#ah-slate)"
+          />
+        ) : null}
         {shotFrom && shotTo ? (
           <g>
             {/* a shot is a double line: a wide red stroke with a thin court-coloured core */}
@@ -270,7 +282,7 @@ function CourtLines({ court }: { court: Diagram["court"] }) {
   );
 }
 
-const LEGEND: Record<LineKind, string> = { run: "이동", dodge: "돌파(닷지)", pass: "패스", shot: "슈팅" };
+const LEGEND: Record<LineKind, string> = { run: "이동", dodge: "돌파(닷지)", pass: "패스", shot: "슈팅", roll: "공 굴리기" };
 
 /** The line kinds this diagram uses, drawn the same way as on the court. */
 function Legend({ kinds, dark }: { kinds: LineKind[]; dark: boolean }) {
@@ -310,6 +322,13 @@ function LegendLine({ kind }: { kind: LineKind }) {
       <>
         <path d="M1 6 L25 6" stroke={C.navy} strokeWidth={2.5} strokeDasharray="5 4" />
         {head(C.navy)}
+      </>
+    );
+  if (kind === "roll")
+    return (
+      <>
+        <path d="M2 6 L24 6" stroke={C.slate} strokeWidth={3} strokeDasharray="0.1 5" strokeLinecap="round" />
+        {head(C.slate)}
       </>
     );
   return (
