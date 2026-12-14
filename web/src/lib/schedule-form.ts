@@ -1,4 +1,4 @@
-import { fromInputs } from "./dates";
+import { fromInputs, toInputs } from "./dates";
 
 export type Kind = "training" | "friendly" | "match" | "etc";
 
@@ -55,4 +55,34 @@ export function toScheduleBody(f: ScheduleForm, teamId: string | null) {
     rsvp_deadline: teamId && f.deadlineDate ? fromInputs(f.deadlineDate, f.deadlineTime || "23:59") : null,
     session_id: f.type === "training" ? f.sessionId : null,
   };
+}
+
+/** 응답 마감 choices: hours before the start, or a date and time of one's own. */
+export const DEADLINE_PRESETS = [
+  { value: "none", label: "선택 안 함" },
+  { value: "1", label: "시작 1시간 전" },
+  { value: "3", label: "시작 3시간 전" },
+  { value: "24", label: "하루 전" },
+  { value: "48", label: "이틀 전" },
+  { value: "custom", label: "직접 정하기" },
+] as const;
+export type DeadlinePreset = (typeof DEADLINE_PRESETS)[number]["value"];
+
+/** The deadline fields for "N hours before the start" (empty when the start is not set yet). */
+export function deadlineBefore(f: Pick<ScheduleForm, "date" | "start">, hours: number): Pick<ScheduleForm, "deadlineDate" | "deadlineTime"> {
+  if (!f.date || !f.start) return { deadlineDate: "", deadlineTime: "18:00" };
+  const at = new Date(new Date(fromInputs(f.date, f.start)).getTime() - hours * 3_600_000).toISOString();
+  const x = toInputs(at);
+  return { deadlineDate: x.date, deadlineTime: x.time };
+}
+
+/** Which preset an existing deadline matches (custom when none does). */
+export function presetOf(f: ScheduleForm): DeadlinePreset {
+  if (!f.deadlineDate) return "none";
+  for (const p of DEADLINE_PRESETS) {
+    if (p.value === "none" || p.value === "custom") continue;
+    const d = deadlineBefore(f, Number(p.value));
+    if (d.deadlineDate === f.deadlineDate && d.deadlineTime === f.deadlineTime) return p.value;
+  }
+  return "custom";
 }

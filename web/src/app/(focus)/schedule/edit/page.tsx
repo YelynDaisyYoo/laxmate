@@ -6,7 +6,7 @@ import { Suspense, useState } from "react";
 import { PlacePicker } from "@/components/schedule/place-picker";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
-import { Section, TaskPage } from "@/components/ui/page";
+import { TaskPage } from "@/components/ui/page";
 import { Segmented } from "@/components/ui/segmented";
 import { ErrorState, Loading } from "@/components/ui/states";
 import { TextArea } from "@/components/ui/textarea";
@@ -14,7 +14,7 @@ import { ApiError } from "@/lib/api/client";
 import type { Schedule } from "@/lib/api/types";
 import { dayKey, toInputs } from "@/lib/dates";
 import { useMyProfile } from "@/lib/me";
-import { emptyScheduleForm, scheduleErrors, toScheduleBody, type Kind, type ScheduleForm } from "@/lib/schedule-form";
+import { DEADLINE_PRESETS, type DeadlinePreset, deadlineBefore, emptyScheduleForm, presetOf, scheduleErrors, toScheduleBody, type Kind, type ScheduleForm } from "@/lib/schedule-form";
 import { useSaveSchedule, useSchedule } from "@/lib/schedules";
 import { useSessions } from "@/lib/sessions";
 import { useTeamScope } from "@/lib/team-scope";
@@ -54,8 +54,15 @@ function Form({ existing, date }: { existing: Schedule | null; date: string }) {
     return form;
   });
   const [picking, setPicking] = useState(false);
+  const [preset, setPreset] = useState<DeadlinePreset>(() => presetOf(f));
   const [showErrors, setShowErrors] = useState(false);
-  const set = (p: Partial<ScheduleForm>) => setF((x) => ({ ...x, ...p }));
+  const set = (p: Partial<ScheduleForm>) =>
+    setF((x) => {
+      const next = { ...x, ...p };
+      // "N시간 전" follows the start when the date or time changes.
+      if ((p.date !== undefined || p.start !== undefined) && preset !== "none" && preset !== "custom") Object.assign(next, deadlineBefore(next, Number(preset)));
+      return next;
+    });
   const errors = showErrors ? scheduleErrors(f, !!teamId) : {};
 
   async function submit() {
@@ -84,7 +91,7 @@ function Form({ existing, date }: { existing: Schedule | null; date: string }) {
       ) : null}
       <Segmented<Kind>
         label="일정 종류"
-        look="pill"
+        hideLabel
         value={f.type}
         onChange={(type) => set({ type })}
         options={[
@@ -147,18 +154,42 @@ function Form({ existing, date }: { existing: Schedule | null; date: string }) {
       <TextArea label="준비물·메모 (선택)" placeholder="팀원에게 알릴 내용" maxLength={500} value={f.memo} onChange={(e) => set({ memo: e.target.value })} />
 
       {teamId ? (
-        <Section title="응답 마감" aside="선택">
-          <div className="grid grid-cols-2 gap-2">
-            <TextField label="날짜" type="date" value={f.deadlineDate} onChange={(e) => set({ deadlineDate: e.target.value })} />
-            <TextField label="시각" type="time" value={f.deadlineTime} onChange={(e) => set({ deadlineTime: e.target.value })} />
-          </div>
-          <p className="text-caption text-muted-foreground">비워 두면 일정이 시작할 때까지 참석 여부를 바꿀 수 있어요.</p>
+        <div className="flex flex-col gap-1.5">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-label">응답 마감</span>
+            <select
+              value={preset}
+              onChange={(e) => {
+                const p = e.target.value as DeadlinePreset;
+                setPreset(p);
+                if (p === "none") set({ deadlineDate: "", deadlineTime: "18:00" });
+                else if (p !== "custom") set(deadlineBefore(f, Number(p)));
+                else if (!f.deadlineDate) set({ deadlineDate: f.date, deadlineTime: "12:00" });
+              }}
+              className="h-12 rounded-md border border-input bg-card px-3 text-body"
+            >
+              {DEADLINE_PRESETS.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {preset === "custom" ? (
+            <div className="grid grid-cols-2 gap-2">
+              <TextField label="마감 날짜" type="date" value={f.deadlineDate} onChange={(e) => set({ deadlineDate: e.target.value })} />
+              <TextField label="마감 시각" type="time" value={f.deadlineTime} onChange={(e) => set({ deadlineTime: e.target.value })} />
+            </div>
+          ) : null}
+          <p className="text-caption text-muted-foreground">
+            {preset === "none" ? "정하지 않으면 일정이 시작할 때까지 참석 여부를 바꿀 수 있어요." : f.deadlineDate ? `${f.deadlineDate.slice(5).replace("-", "/")} ${f.deadlineTime}까지 응답을 받아요.` : "날짜와 시작 시각을 먼저 정해 주세요."}
+          </p>
           {errors.deadline ? (
             <p role="alert" className="text-caption text-danger">
               {errors.deadline}
             </p>
           ) : null}
-        </Section>
+        </div>
       ) : null}
 
       {save.isError ? (
