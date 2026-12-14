@@ -132,4 +132,7 @@ def fake_http(url: str, params: dict[str, str], headers: dict[str, str]) -> obje
             ],
             "pageInfo": {"totalResults": 8},
         }
+    if "youtube/v3/videos" in url:
+        ids = params["id"].split(",")
+        return {"items": [{"id": i, "contentDetails": {"duration": "PT6M40S"}} for i in ids]}
     raise AssertionError(url)

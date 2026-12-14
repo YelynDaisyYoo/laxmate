@@ -7,12 +7,14 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
   /** "pill" = separate chips that wrap (many options); "track" = one joined control. */
   look?: "track" | "pill";
+  /** keep the label for screen readers only */
+  hideLabel?: boolean;
 };
 
-export function Segmented<T extends string>({ label, options, value, onChange, look = "track" }: Props<T>) {
+export function Segmented<T extends string>({ label, options, value, onChange, look = "track", hideLabel = false }: Props<T>) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-label text-foreground">{label}</span>
+      <span className={hideLabel ? "sr-only" : "text-label text-foreground"}>{label}</span>
       <div
         role="group"
         aria-label={label}
@@ -41,6 +43,31 @@ export function Segmented<T extends string>({ label, options, value, onChange, l
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** A small joined toggle with no visible label (header period switch: 주 · 월 · 전체). */
+export function MiniToggle<T extends string>({ label, options, value, onChange }: { label: string; options: Option<T>[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex rounded-md bg-muted p-0.5">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(o.value)}
+            className={
+              "h-10 rounded-sm px-3 text-[13px] leading-4 focus-visible:outline-2 focus-visible:outline-ring " +
+              (on ? "bg-card font-bold text-foreground shadow-card" : "font-semibold text-muted-foreground")
+            }
+          >
+            {o.label}
+          </button>
+        );
+      })}
     </div>
   );
 }

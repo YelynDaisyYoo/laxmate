@@ -154,6 +154,10 @@ class StatsOut(BaseModel):
     mental: list[MentalPoint]
     log_count: int
     video_count: int
+    # trainings logged against a team schedule (출석) and weeks in a row with a log (연속)
+    attended: int = 0
+    streak_weeks: int = 0
+    this_week_logged: bool = False
 
 
 _LOG = """
@@ -490,6 +494,17 @@ def stats(
             "select count(*)::int as n from workout_logs where user_id = auth.uid()"
         ).fetchone()["n"]
         video_count = conn.execute("select count(*)::int as n from training_videos").fetchone()["n"]
+        attended = conn.execute(
+            """select count(*)::int as n from workout_logs
+               where user_id = auth.uid() and schedule_id is not null"""
+        ).fetchone()["n"]
+        weeks = {
+            r["w"]
+            for r in conn.execute(
+                f"""select distinct date_trunc('week', {day})::date as w
+                    from workout_logs l where l.user_id = auth.uid()"""
+            ).fetchall()
+        }
 
     by_day = {r["day"]: r for r in per_day}
     bars: list[dict[str, Any]] = []
@@ -531,7 +546,15 @@ def stats(
         }
         for i in range(6)
     ]
+    this_week = today - timedelta(days=today.weekday())
+    streak, w = 0, this_week if this_week in weeks else this_week - timedelta(weeks=1)
+    while w in weeks:
+        streak += 1
+        w -= timedelta(weeks=1)
     return {
+        "attended": attended,
+        "streak_weeks": streak,
+        "this_week_logged": this_week in weeks,
         "period": period,
         "total_minutes": sum(r["minutes"] for r in per_day),
         "sessions": sum(r["n"] for r in per_day),

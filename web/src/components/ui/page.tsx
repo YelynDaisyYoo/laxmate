@@ -13,6 +13,7 @@ export function TaskPage({
   footer,
   action,
   wide = false,
+  hideTitle = false,
 }: {
   title: string;
   step?: string;
@@ -24,6 +25,8 @@ export function TaskPage({
   action?: ReactNode;
   /** desktop: room for two columns */
   wide?: boolean;
+  /** the page shows its own big title: keep the header's title for screen readers only */
+  hideTitle?: boolean;
 }) {
   const Icon = backIcon === "close" ? X : ChevronLeft;
   return (
@@ -37,8 +40,8 @@ export function TaskPage({
           <Icon aria-hidden className="size-6" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-m-title-3">{title}</h1>
-          {step ? <p className="text-caption text-muted-foreground">{step}</p> : null}
+          <h1 className={hideTitle ? "sr-only" : "truncate text-m-title-3"}>{title}</h1>
+          {step && !hideTitle ? <p className="text-caption text-muted-foreground">{step}</p> : null}
         </div>
         {action}
       </header>

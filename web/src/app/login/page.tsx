@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Logo } from "@/components/shell/logo";
@@ -37,7 +38,7 @@ function LoginInner() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-background px-6">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col bg-card px-6">
       <main className="flex flex-1 items-center justify-center">
         <h1 className="sr-only">LaxMate 로그인</h1>
         <Logo slogan className="w-full max-w-[280px]" />
@@ -53,7 +54,15 @@ function LoginInner() {
           카카오로 시작하기
         </Button>
         <p className="text-center text-caption text-muted-foreground">
-          시작하면 이용약관과 개인정보처리방침에 동의하게 돼요
+          시작하면{" "}
+          <Link href="/terms" className="underline underline-offset-2">
+            이용약관
+          </Link>
+          과{" "}
+          <Link href="/privacy" className="underline underline-offset-2">
+            개인정보처리방침
+          </Link>
+          에 동의하게 돼요
         </p>
       </div>
     </div>

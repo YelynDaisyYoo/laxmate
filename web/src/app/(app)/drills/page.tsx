@@ -1,6 +1,8 @@
 "use client";
 
-import { Bookmark, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
+import { DiagramThumb } from "@/components/drills/drill-diagram";
+import { PageHeader } from "@/components/shell/page-header";
+import { Bookmark, Search, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Stepper } from "@/components/training/stepper";
@@ -9,30 +11,37 @@ import { Sheet } from "@/components/ui/sheet";
 import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { Switch } from "@/components/ui/switch";
 import type { DrillCard } from "@/lib/api/types";
-import { AREA_LABEL, AREAS, applyFilter, type DrillFilter, drillMeta, filterCount, NO_FILTER, shortName, STAGE_LABEL, useDrills } from "@/lib/drills";
+import { AREA_LABEL, AREAS, applyFilter, type DrillFilter, drillMeta, filterCount, NO_FILTER, shortName, STAGE_LABEL, useDrills, useToggleSaved } from "@/lib/drills";
 
 function DrillRow({ d }: { d: DrillCard }) {
+  const toggle = useToggleSaved();
+  const name = shortName(d.name);
   return (
-    <Link
-      href={`/drills/view?id=${d.id}`}
-      className="flex min-w-0 items-center gap-3 rounded-md border border-border bg-card px-3 py-3 shadow-card focus-visible:outline-2 focus-visible:outline-ring"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
-          <span className="truncate text-[15px] leading-[22px] font-semibold">{shortName(d.name)}</span>
-          {d.hand === "left" ? <span className="shrink-0 rounded-sm bg-secondary px-1 text-[11px] font-semibold text-secondary-foreground">왼손</span> : null}
-          {d.stage !== "standard" ? (
-            <span className="shrink-0 rounded-sm bg-muted px-1 text-[11px] font-semibold text-muted-foreground">{STAGE_LABEL[d.stage]}</span>
-          ) : null}
+    <div className="flex min-w-0 items-center gap-1 bg-card py-1 pr-2 pl-4 lg:rounded-lg lg:border lg:border-border lg:shadow-card">
+      <Link href={`/drills/view?id=${d.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 focus-visible:outline-2 focus-visible:outline-ring">
+        <DiagramThumb diagram={d.thumb} className="h-11 w-16 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-[15px] leading-5 font-bold">{name}</span>
+            {d.hand === "left" ? <span className="shrink-0 rounded-sm bg-secondary px-1.5 text-[11px] leading-4 font-semibold text-secondary-foreground">왼손</span> : null}
+            {d.stage !== "standard" ? (
+              <span className="shrink-0 rounded-sm bg-muted px-1.5 text-[11px] leading-4 font-semibold text-muted-foreground">{STAGE_LABEL[d.stage]}</span>
+            ) : null}
+          </span>
+          {d.purpose ? <span className="block truncate text-[13px] leading-[18px]">{d.purpose}</span> : null}
+          <span className="block truncate text-[12px] leading-4 text-muted-foreground">{drillMeta(d)}</span>
         </span>
-        {d.purpose ? <span className="block truncate text-body-sm text-foreground/80">{d.purpose}</span> : null}
-        <span className="block truncate text-caption text-muted-foreground">
-          {[d.area ? AREA_LABEL[d.area] : null, drillMeta(d)].filter(Boolean).join(" · ")}
-        </span>
-      </span>
-      {d.saved ? <Bookmark aria-label="저장한 드릴" className="size-4 shrink-0 fill-current text-primary" /> : null}
-      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-    </Link>
+      </Link>
+      <button
+        type="button"
+        aria-label={d.saved ? `${name} 저장 취소` : `${name} 저장`}
+        aria-pressed={d.saved}
+        onClick={() => toggle.mutate({ id: d.id, saved: !d.saved })}
+        className="flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-muted"
+      >
+        <Bookmark aria-hidden className={"size-5 " + (d.saved ? "fill-current" : "")} />
+      </button>
+    </div>
   );
 }
 
@@ -95,7 +104,7 @@ export default function Page() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-m-title-1 lg:text-title-1">드릴</h1>
+      <PageHeader title="드릴" />
 
       <div className="flex flex-col gap-3">
         <div role="tablist" aria-label="드릴 보기" className="flex rounded-md bg-muted p-0.5 lg:max-w-sm">
@@ -151,7 +160,7 @@ export default function Page() {
                 aria-pressed={on}
                 onClick={() => setF({ ...f, area: a })}
                 className={
-                  "h-9 shrink-0 rounded-full border px-3.5 text-[13px] leading-5 " +
+                  "h-10 shrink-0 rounded-full border px-3.5 text-[13px] leading-5 " +
                   (on ? "border-primary bg-primary font-bold text-primary-foreground" : "border-input bg-card font-semibold")
                 }
               >
@@ -187,7 +196,7 @@ export default function Page() {
               />
             )
           ) : (
-            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
+            <div className="-mx-4 grid grid-cols-1 divide-y divide-border border-y border-border lg:mx-0 lg:grid-cols-2 lg:gap-3 lg:divide-y-0 lg:border-0 xl:grid-cols-3">
               {shown.map((d) => (
                 <DrillRow key={d.id} d={d} />
               ))}

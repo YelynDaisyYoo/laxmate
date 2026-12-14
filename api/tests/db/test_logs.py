@@ -137,6 +137,8 @@ def test_stats_week(api):
     )
     assert sum(a["minutes"] for a in after["areas"]) > 0
     assert len(after["mental"]) == 6
+    assert after["this_week_logged"] is True and after["streak_weeks"] >= 1
+    assert after["attended"] >= 0
     for p in ("month", "all"):
         r = api.get("/stats", params={"period": p}, headers=auth("outsider"))
         assert r.status_code == 200 and r.json()["total_minutes"] >= 70

@@ -1,22 +1,23 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, Lock, LockOpen, Play, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Lock, Pencil, Play, Plus, Sparkles, Star, Trash2, Undo2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { DrillOption, DrillPicker } from "@/components/training/drill-picker";
 import { Stepper } from "@/components/training/stepper";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { TaskPage } from "@/components/ui/page";
 import { Sheet } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
 import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { ApiError } from "@/lib/api/client";
 import type { DrillCard } from "@/lib/api/types";
 import { AREA_LABEL, CONTACT_LABEL, players, shortName, SPACE_LABEL } from "@/lib/drills";
 import { useDrills } from "@/lib/drills";
-import { PHASE_LABEL, type Phase, useAlternatives, useDeleteSession, useGenerate, useRebuild, useSaveSession, useSession } from "@/lib/sessions";
+import { PHASE_LABEL, type Phase, useAlternatives, useDeleteSession, useGenerate, usePatchSession, useRebuild, useSaveSession, useSession } from "@/lib/sessions";
 import {
   byPhase,
   type Draft,
@@ -24,7 +25,8 @@ import {
   draftProblems,
   fromSession,
   itemKey,
-  moveItem,
+  placeItem,
+  shiftItem,
   toDraftItems,
   toSavedItems,
   totalMinutes,
@@ -34,10 +36,24 @@ import {
 
 const PHASE_DOT: Record<Phase, string> = { warmup: "bg-phase-warmup", main: "bg-phase-main", game: "bg-phase-game", cooldown: "bg-phase-cooldown" };
 const SOURCE_LABEL = { picked: "직접 선택", swapped: "교체" } as const;
+const LONG_PRESS_MS = 450;
 
-function sourceLabel(i: DraftItem, d: Draft) {
-  if (i.source !== "generated") return SOURCE_LABEL[i.source];
-  return d.generatedBy === "rule_llm" ? "AI 생성" : "자동 구성";
+function SourceTag({ i, d }: { i: DraftItem; d: Draft }) {
+  if (i.is_locked)
+    return (
+      <span role="img" aria-label="확정한 드릴" className="flex shrink-0 items-center gap-1 rounded-sm bg-highlight px-2 py-1.5 text-[12px] leading-4 font-bold text-highlight-foreground">
+        <Lock aria-hidden className="size-3.5" strokeWidth={2.4} />
+        확정
+      </span>
+    );
+  if (i.source === "generated" && d.generatedBy === "rule_llm")
+    return (
+      <span className="flex shrink-0 items-center gap-1 text-[12px] leading-4 font-semibold text-info">
+        <Star aria-hidden className="size-3.5" />
+        AI 생성
+      </span>
+    );
+  return <span className="shrink-0 text-[12px] leading-4 font-semibold text-muted-foreground">{i.source === "generated" ? "자동 구성" : SOURCE_LABEL[i.source]}</span>;
 }
 
 function itemMeta(i: DraftItem, drill: DrillCard | undefined) {
@@ -52,17 +68,39 @@ function itemMeta(i: DraftItem, drill: DrillCard | undefined) {
     .join(" · ");
 }
 
+function Grip() {
+  return (
+    <svg width="14" height="20" viewBox="0 0 14 20" aria-hidden className="shrink-0 fill-input">
+      {[4, 10, 16].flatMap((y) => [4, 10].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.6" />))}
+    </svg>
+  );
+}
+
+function DrillName({ i, drill, link }: { i: DraftItem; drill: DrillCard | undefined; link: boolean }) {
+  const name = drill ? shortName(drill.name) : "드릴";
+  const left = drill?.hand === "left" ? <span className="ml-1.5 rounded-sm bg-secondary px-1 align-middle text-[11px] text-secondary-foreground">왼손</span> : null;
+  return link ? (
+    <Link href={`/drills/view?id=${i.drill_id}&from=build`} className="block truncate text-[16px] leading-[22px] font-bold underline-offset-2 hover:underline">
+      {name}
+      {left}
+    </Link>
+  ) : (
+    <p className="truncate text-[16px] leading-[22px] font-bold">
+      {name}
+      {left}
+    </p>
+  );
+}
+
+/** One drill in the plan. Tap to open its actions; press and hold to start reordering. */
 function ItemCard({
   i,
   draft,
   drill,
   open,
-  onOpen,
   editable,
-  reorder,
-  first,
-  last,
-  onMove,
+  onOpen,
+  onHold,
   onLock,
   onSwap,
   onMinutes,
@@ -72,112 +110,274 @@ function ItemCard({
   draft: Draft;
   drill: DrillCard | undefined;
   open: boolean;
-  onOpen: () => void;
   editable: boolean;
-  reorder: boolean;
-  first: boolean;
-  last: boolean;
-  onMove: (dir: -1 | 1) => void;
+  onOpen: () => void;
+  onHold: () => void;
   onLock: () => void;
   onSwap: () => void;
   onMinutes: () => void;
   onRemove: () => void;
 }) {
+  const hold = useRef<{ t: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
+  const held = useRef(false);
+  const cancel = () => {
+    if (hold.current) clearTimeout(hold.current.t);
+    hold.current = null;
+  };
   const name = drill ? shortName(drill.name) : "드릴";
-  return (
-    <article
-      className={
-        "flex flex-col gap-2 rounded-md bg-card px-3 py-2.5 shadow-card " +
-        (open && editable && !reorder ? "border-2 border-primary" : "border border-border")
-      }
-    >
-      <div className="flex items-start gap-2">
-        {i.is_locked ? <Lock aria-label="확정한 드릴" className="mt-1 size-4 shrink-0 text-primary" /> : null}
-        <div className="min-w-0 flex-1">
-          <Link
-            href={`/drills/view?id=${i.drill_id}&from=build`}
-            className="block truncate text-[15px] leading-[22px] font-semibold underline-offset-2 hover:underline"
-          >
-            {name}
-            {drill?.hand === "left" ? <span className="ml-1.5 rounded-sm bg-secondary px-1 text-[11px] text-secondary-foreground">왼손</span> : null}
-          </Link>
-          <p className="truncate text-caption text-muted-foreground">{itemMeta(i, drill)}</p>
-          {i.coaching_point ? <p className="mt-0.5 text-caption text-foreground">“{i.coaching_point}”</p> : null}
-        </div>
-        {reorder ? (
-          <div className="flex shrink-0 gap-1">
-            <button type="button" aria-label={`${name} 위로`} disabled={first} onClick={() => onMove(-1)} className="flex size-11 items-center justify-center rounded-md border border-input disabled:opacity-30">
-              <ArrowUp aria-hidden className="size-4" />
-            </button>
-            <button type="button" aria-label={`${name} 아래로`} disabled={last} onClick={() => onMove(1)} className="flex size-11 items-center justify-center rounded-md border border-input disabled:opacity-30">
-              <ArrowDown aria-hidden className="size-4" />
-            </button>
-          </div>
-        ) : (
-          <>
-            <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[11px] leading-[14px] font-semibold text-muted-foreground">
-              {sourceLabel(i, draft)}
-            </span>
-            {editable ? (
-              <button
-                type="button"
-                aria-expanded={open}
-                aria-label={`${name} 편집`}
-                onClick={onOpen}
-                className="-my-1 -mr-1 flex size-11 shrink-0 items-center justify-center rounded-md text-[13px] font-bold tabular hover:bg-muted"
-              >
-                {i.minutes}′
-              </button>
-            ) : null}
-          </>
-        )}
+  const frame = "rounded-lg bg-card " + (i.is_locked ? "border-2 border-highlight p-[11px]" : "border border-border p-3");
+  const head = (
+    <div className="flex items-center gap-2.5">
+      {editable ? <Grip /> : null}
+      <div className="min-w-0 flex-1">
+        <DrillName i={i} drill={drill} link={open || !editable} />
+        <p className="truncate text-[13px] leading-[18px] text-muted-foreground">{itemMeta(i, drill)}</p>
+        {i.coaching_point ? <p className="mt-0.5 text-caption text-foreground">“{i.coaching_point}”</p> : null}
       </div>
-      {open && editable && !reorder ? (
-        <div className="flex flex-wrap gap-2">
-          <Button variant={i.is_locked ? "primary" : "outline"} aria-pressed={i.is_locked} onClick={onLock}>
-            {i.is_locked ? <Lock aria-hidden className="size-4" /> : <LockOpen aria-hidden className="size-4" />}
-            {i.is_locked ? "확정됨" : "확정하기"}
-          </Button>
-          <Button variant="outline" onClick={onSwap}>
-            <RefreshCw aria-hidden className="size-4" />
-            비슷한 드릴로 교체
-          </Button>
-          <Button variant="outline" onClick={onMinutes} aria-label="시간 수정">
-            {i.minutes}분
-          </Button>
-          <Button variant="ghost" onClick={onRemove} aria-label={`${name} 빼기`}>
-            <Trash2 aria-hidden className="size-4" />
-            빼기
-          </Button>
-        </div>
-      ) : null}
+      <SourceTag i={i} d={draft} />
+    </div>
+  );
+  if (!editable) return <article className={frame}>{head}</article>;
+  return (
+    <article className={frame + " flex flex-col gap-2.5"} data-item={i.key}>
+      {open ? (
+        <>
+          <button type="button" aria-expanded onClick={onOpen} aria-label={`${name} 접기`} className="sr-only">
+            접기
+          </button>
+          {head}
+          <div className="flex gap-1.5">
+            <Button variant={i.is_locked ? "primary" : "outline"} aria-pressed={i.is_locked} className="h-11 flex-1 px-2 text-[13px]" onClick={onLock}>
+              {i.is_locked ? "확정 풀기" : "확정하기"}
+            </Button>
+            <Button variant="outline" className="h-11 flex-1 px-2 text-[13px]" onClick={onSwap}>
+              비슷한 드릴로 교체
+            </Button>
+            <Button variant="outline" className="h-11 px-3 text-[13px] tabular" onClick={onMinutes} aria-label={`시간 수정, 지금 ${i.minutes}분`}>
+              {i.minutes}′
+            </Button>
+            <Button variant="ghost" className="size-11 shrink-0 p-0" onClick={onRemove} aria-label={`${name} 빼기`}>
+              <Trash2 aria-hidden className="size-4" />
+            </Button>
+          </div>
+        </>
+      ) : (
+        <button
+          type="button"
+          aria-expanded={false}
+          aria-label={`${name} 편집`}
+          className="-m-1 rounded-md p-1 text-left focus-visible:outline-2 focus-visible:outline-ring"
+          onPointerDown={(e) => {
+            held.current = false;
+            hold.current = {
+              x: e.clientX,
+              y: e.clientY,
+              t: setTimeout(() => {
+                held.current = true;
+                navigator.vibrate?.(15);
+                onHold();
+              }, LONG_PRESS_MS),
+            };
+          }}
+          onPointerMove={(e) => {
+            if (hold.current && Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > 8) cancel();
+          }}
+          onPointerUp={cancel}
+          onPointerCancel={cancel}
+          onContextMenu={(e) => e.preventDefault()}
+          onClick={() => {
+            if (!held.current) onOpen();
+          }}
+        >
+          {head}
+        </button>
+      )}
     </article>
   );
 }
 
-function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; savedId: string | null }) {
+type DragState = { key: string; y: number; offset: number; height: number; mids: { key: string; phase: Phase; mid: number }[] };
+
+/** Reorder mode: drag a card (or use the up/down buttons) to move it, across phases too. */
+function Reorder({
+  draft,
+  byId,
+  selected,
+  onSelect,
+  onChange,
+}: {
+  draft: Draft;
+  byId: Map<string, DrillCard>;
+  selected: string | null;
+  onSelect: (k: string) => void;
+  onChange: (items: DraftItem[]) => void;
+}) {
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  useEffect(() => {
+    dragRef.current = drag;
+  }, [drag]);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const target = (d: DragState): { before: string } | { endOf: Phase } => {
+    const next = d.mids.find((m) => m.mid > d.y);
+    return next ? { before: next.key } : { endOf: d.mids.at(-1)?.phase ?? "cooldown" };
+  };
+  const t = drag ? target(drag) : null;
+  const dragged = drag ? draft.items.find((i) => i.key === drag.key) : undefined;
+
+  // The dragged card leaves the list while it moves, so follow the pointer on the window.
+  const dragKey = drag?.key;
+  useEffect(() => {
+    if (!dragKey) return;
+    const move = (e: PointerEvent) => setDrag((d) => d && { ...d, y: e.clientY });
+    const up = () => {
+      const d = dragRef.current;
+      setDrag(null);
+      if (d) onChange(placeItem(draft.items, d.key, target(d)));
+    };
+    const cancel = () => setDrag(null);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+    };
+  }, [dragKey, draft.items, onChange]);
+
+  const start = (e: React.PointerEvent<HTMLElement>, key: string) => {
+    if (e.button !== 0) return;
+    const el = e.currentTarget;
+    const rect = el.getBoundingClientRect();
+    const mids = [...(listRef.current?.querySelectorAll<HTMLElement>("[data-reorder]") ?? [])]
+      .filter((n) => n.dataset.reorder !== key)
+      .map((n) => {
+        const r = n.getBoundingClientRect();
+        return { key: n.dataset.reorder!, phase: n.dataset.phase as Phase, mid: r.top + r.height / 2 };
+      });
+    onSelect(key);
+    setDrag({ key, y: e.clientY, offset: e.clientY - rect.top, height: rect.height, mids });
+  };
+
+  const placeholder = (
+    <div aria-hidden style={{ height: drag?.height }} className="flex items-center justify-center rounded-lg border-2 border-dashed border-input bg-muted text-[13px] text-muted-foreground">
+      여기에 놓기
+    </div>
+  );
+
+  return (
+    <div ref={listRef} className="relative flex flex-col gap-2.5">
+      {byPhase(draft.items).map((g) => (
+        <section key={g.phase} className="flex flex-col gap-2.5" aria-label={PHASE_LABEL[g.phase]}>
+          <h2 className="mt-1.5 text-[14px] leading-5 font-bold text-muted-foreground">
+            {PHASE_LABEL[g.phase]} · {totalMinutes(g.items)}분
+          </h2>
+          {g.items.map((i) => {
+            const drill = byId.get(i.drill_id);
+            const before = t && "before" in t && t.before === i.key ? placeholder : null;
+            if (drag?.key === i.key) return before;
+            return (
+              <div key={i.key} className="flex flex-col gap-2.5">
+                {before}
+                <article
+                  data-reorder={i.key}
+                  data-phase={i.phase}
+                  aria-current={selected === i.key ? "true" : undefined}
+                  aria-label={`${drill ? shortName(drill.name) : "드릴"}, 화살표 키로 옮기기`}
+                  tabIndex={0}
+                  onFocus={() => onSelect(i.key)}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                      e.preventDefault();
+                      onChange(shiftItem(draft.items, i.key, e.key === "ArrowUp" ? -1 : 1));
+                    }
+                  }}
+                  onPointerDown={(e) => start(e, i.key)}
+                  className={
+                    "flex touch-none items-center gap-2.5 rounded-lg bg-card select-none focus-visible:outline-2 focus-visible:outline-ring " +
+                    (selected === i.key ? "border-2 border-primary p-[11px]" : "border border-border p-3 " + (drag ? "opacity-55" : ""))
+                  }
+                >
+                  <Grip />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[16px] leading-[22px] font-bold">{drill ? shortName(drill.name) : "드릴"}</p>
+                    <p className="truncate text-[13px] leading-[18px] text-muted-foreground">{itemMeta(i, drill)}</p>
+                  </div>
+                  <SourceTag i={i} d={draft} />
+                </article>
+              </div>
+            );
+          })}
+          {t && "endOf" in t && t.endOf === g.phase ? placeholder : null}
+        </section>
+      ))}
+      {drag && dragged ? (
+        <article
+          aria-grabbed
+          style={{ top: drag.y - drag.offset, height: drag.height }}
+          className="pointer-events-none fixed right-4 left-4 z-30 mx-auto flex max-w-[calc(var(--content-max)-32px)] scale-[1.02] items-center gap-2.5 rounded-lg border-2 border-primary bg-card p-[11px] shadow-overlay lg:left-auto lg:w-[600px]"
+        >
+          <Grip />
+          <p className="truncate text-[16px] font-bold">{byId.get(dragged.drill_id) ? shortName(byId.get(dragged.drill_id)!.name) : "드릴"}</p>
+        </article>
+      ) : null}
+      <div className="mt-2 rounded-lg border border-border bg-card px-3.5 py-3">
+        <p className="mb-2 text-[13px] leading-[18px] font-bold">순서 조정</p>
+        <div className="flex gap-2">
+          <Button variant="outline" className="h-11 flex-1 text-[13px]" disabled={!selected} onClick={() => selected && onChange(shiftItem(draft.items, selected, -1))}>
+            <ArrowUp aria-hidden className="size-4" />
+            위로 이동
+          </Button>
+          <Button variant="outline" className="h-11 flex-1 text-[13px]" disabled={!selected} onClick={() => selected && onChange(shiftItem(draft.items, selected, 1))}>
+            <ArrowDown aria-hidden className="size-4" />
+            아래로 이동
+          </Button>
+        </div>
+        {!selected ? <p className="mt-2 text-caption text-muted-foreground">옮길 드릴을 누르거나 끌어 주세요.</p> : null}
+      </div>
+    </div>
+  );
+}
+
+function Builder({ draft, canEdit, savedId, isTemplate }: { draft: Draft; canEdit: boolean; savedId: string | null; isTemplate?: boolean }) {
   const router = useRouter();
   const { update } = useDraft();
   const drills = useDrills();
   const byId = useMemo(() => new Map((drills.data ?? []).map((d) => [d.id, d])), [drills.data]);
   const [open, setOpen] = useState<string | null>(null);
-  const [reorder, setReorder] = useState(false);
+  const [reorder, setReorder] = useState<{ before: DraftItem[]; selected: string | null } | null>(null);
   const [minutesFor, setMinutesFor] = useState<string | null>(null);
   const [swapFor, setSwapFor] = useState<string | null>(null);
   const [addTo, setAddTo] = useState<Phase | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [history, setHistory] = useState<DraftItem[][]>([]);
   const rebuild = useRebuild();
   const alts = useAlternatives();
   const save = useSaveSession();
   const remove = useDeleteSession();
   const retry = useGenerate();
+  const patchSession = usePatchSession();
 
   const c = draft.conditions;
   const total = totalMinutes(draft.items);
   const problems = draftProblems(draft.items);
   const inPlan = useMemo(() => new Set(draft.items.map((i) => i.drill_id)), [draft.items]);
   const anyLocked = draft.items.some((i) => i.is_locked);
-  const setItems = (fn: (items: DraftItem[]) => DraftItem[]) => update((d) => ({ ...d, items: fn(d.items) }));
+  // Every change to the plan can be undone, one step at a time.
+  const setItems = (fn: (items: DraftItem[]) => DraftItem[]) => {
+    setHistory((h) => [...h.slice(-19), draft.items]);
+    update((d) => ({ ...d, items: fn(d.items) }));
+  };
+  const undo = () => {
+    const prev = history.at(-1);
+    if (!prev) return;
+    setHistory((h) => h.slice(0, -1));
+    update((d) => ({ ...d, items: prev }));
+  };
   const patch = (key: string, p: Partial<DraftItem>) => setItems((items) => items.map((i) => (i.key === key ? { ...i, ...p } : i)));
 
   const summary = [
@@ -189,7 +389,7 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
     .filter(Boolean)
     .join(" · ");
   const chips = [
-    ...(c.focus_areas ?? []).map((a) => `집중 · ${AREA_LABEL[a]}`),
+    ...(c.focus_areas ?? []).map((a) => `목표 · ${AREA_LABEL[a]}`),
     c.max_contact ? `접촉 · ${{ none: "낮음", limited: "중간", full: "높음" }[c.max_contact]}` : null,
     SPACE_LABEL[c.space],
     c.has_goalie ? "골리 있음" : "골리 없음",
@@ -199,15 +399,22 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
   const doRebuild = () =>
     rebuild.mutate(
       { conditions: c, items: toSavedItems(draft.items) },
-      { onSuccess: (out) => update((d) => ({ ...d, items: toDraftItems(out.items), llmFellBack: false })) },
+      {
+        onSuccess: (out) => {
+          setHistory((h) => [...h.slice(-19), draft.items]);
+          update((d) => ({ ...d, items: toDraftItems(out.items), llmFellBack: false }));
+        },
+      },
     );
 
   const doRetryLlm = () =>
     retry.mutate(
       { conditions: c },
       {
-        onSuccess: (out) =>
-          update((d) => ({ ...d, items: toDraftItems(out.items), generatedBy: out.generated_by, llmFellBack: out.generated_by === "rule" })),
+        onSuccess: (out) => {
+          setHistory((h) => [...h.slice(-19), draft.items]);
+          update((d) => ({ ...d, items: toDraftItems(out.items), generatedBy: out.generated_by, llmFellBack: out.generated_by === "rule" }));
+        },
       },
     );
 
@@ -231,6 +438,7 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
       {
         onSuccess: (saved) => {
           writeDraft(fromSession(saved));
+          setHistory([]);
           if (!draft.sessionId) router.replace(`/training/build?id=${saved.id}` as Route);
         },
       },
@@ -239,28 +447,123 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
   const swapItem = draft.items.find((i) => i.key === swapFor);
   const minutesItem = draft.items.find((i) => i.key === minutesFor);
   const busy = rebuild.isPending || save.isPending || retry.isPending;
+  const groups = byPhase(draft.items);
+  // Phone: warm-up and main first; the rest folds into one line until asked for (as in the mockup).
+  const foldAt = groups.findIndex((g) => g.phase !== "warmup" && g.phase !== "main");
+  const folded = canEdit && !showAll && foldAt > 0 ? groups.slice(foldAt) : [];
+  const foldText = folded.length
+    ? `${folded.map((g) => `${PHASE_LABEL[g.phase]} ${totalMinutes(g.items)}분`).join(" · ")} · 드릴 ${folded.reduce((n, g) => n + g.items.length, 0)}개 더 보기`
+    : "";
 
-  const conditionsPanel = (
-    <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card" aria-label="조건">
-      <h2 className="text-m-title-3">조건</h2>
-      <p className="text-body-sm text-muted-foreground">{summary}</p>
-      <div className="flex flex-wrap gap-1.5">
-        {chips.map((t) => (
-          <span key={t} className="rounded-full bg-secondary px-2.5 py-1 text-[12px] leading-4 font-semibold text-secondary-foreground">
-            {t}
-          </span>
-        ))}
-      </div>
-      {canEdit ? (
-        <>
-          <Button variant="outline" onClick={doRebuild} busy={rebuild.isPending} disabled={busy}>
-            {anyLocked ? "확정한 드릴 빼고 다시 만들기" : "다시 만들기"}
-          </Button>
-          <p className="text-caption text-muted-foreground">조건을 바꾸려면 새 훈련을 만들어 주세요.</p>
-        </>
-      ) : null}
-    </section>
+  const chipRow = (
+    <div className="flex flex-wrap gap-2">
+      {chips.map((t) => (
+        <span key={t} className="rounded-sm bg-secondary px-2.5 py-1.5 text-[12px] leading-4 font-semibold text-secondary-foreground">
+          {t}
+        </span>
+      ))}
+    </div>
   );
+
+  const phaseList = (
+    <>
+      {groups.map((g, n) => (
+        <section
+          key={g.phase}
+          className={"flex flex-col gap-2.5 " + (folded.length && n >= foldAt ? "max-lg:hidden" : "")}
+          aria-label={PHASE_LABEL[g.phase]}
+        >
+          <h2 className="mt-1 flex items-center gap-2 text-[15px] leading-5 font-bold">
+            <span aria-hidden className={"size-2.5 rounded-full " + PHASE_DOT[g.phase]} />
+            {PHASE_LABEL[g.phase]} · {totalMinutes(g.items)}분
+          </h2>
+          {g.items.map((i) => (
+            <ItemCard
+              key={i.key}
+              i={i}
+              draft={draft}
+              drill={byId.get(i.drill_id)}
+              open={open === i.key}
+              editable={canEdit}
+              onOpen={() => setOpen((o) => (o === i.key ? null : i.key))}
+              onHold={() => {
+                setOpen(null);
+                setReorder({ before: draft.items, selected: i.key });
+              }}
+              onLock={() => patch(i.key, { is_locked: !i.is_locked })}
+              onSwap={() => openSwap(i.key)}
+              onMinutes={() => setMinutesFor(i.key)}
+              onRemove={() => {
+                setOpen(null);
+                setItems((items) => items.filter((x) => x.key !== i.key));
+              }}
+            />
+          ))}
+          {canEdit ? (
+            <button
+              type="button"
+              onClick={() => setAddTo(g.phase)}
+              className="flex h-11 items-center justify-center gap-1.5 rounded-md text-[14px] font-semibold text-muted-foreground hover:bg-muted"
+            >
+              <Plus aria-hidden className="size-4" />
+              {PHASE_LABEL[g.phase]}에 드릴 추가
+            </button>
+          ) : null}
+        </section>
+      ))}
+      {folded.length ? (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="h-11 rounded-md border-2 border-dashed border-input text-[14px] font-semibold text-muted-foreground lg:hidden"
+        >
+          {foldText}
+        </button>
+      ) : null}
+    </>
+  );
+
+  if (reorder)
+    return (
+      <TaskPage
+        wide
+        title="훈련 편집"
+        back="/training"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              size="lg"
+              className="flex-1"
+              onClick={() => {
+                update((d) => ({ ...d, items: reorder.before }));
+                setReorder(null);
+              }}
+            >
+              취소
+            </Button>
+            <Button
+              size="lg"
+              className="flex-1"
+              onClick={() => {
+                if (reorder.before !== draft.items) setHistory((h) => [...h.slice(-19), reorder.before]);
+                setReorder(null);
+              }}
+            >
+              완료
+            </Button>
+          </>
+        }
+      >
+        <Reorder
+          draft={draft}
+          byId={byId}
+          selected={reorder.selected}
+          onSelect={(k) => setReorder((r) => r && { ...r, selected: k })}
+          onChange={(items) => update((d) => ({ ...d, items }))}
+        />
+      </TaskPage>
+    );
 
   return (
     <TaskPage
@@ -269,9 +572,15 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
       step={summary}
       back="/training"
       action={
-        savedId && canEdit ? (
-          <button type="button" aria-label="훈련 삭제" onClick={() => setConfirmDelete(true)} className="flex size-11 items-center justify-center rounded-md hover:bg-muted">
-            <Trash2 aria-hidden className="size-5" />
+        canEdit ? (
+          <button
+            type="button"
+            aria-label="되돌리기"
+            disabled={!history.length}
+            onClick={undo}
+            className="flex size-11 items-center justify-center rounded-md hover:bg-muted disabled:opacity-35"
+          >
+            <Undo2 aria-hidden className="size-[22px]" />
           </button>
         ) : null
       }
@@ -283,61 +592,77 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
                 {problems[0]}
               </p>
             ) : (
-              <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
-                <Lock aria-hidden className="size-3.5" />
-                확정한 드릴은 다시 만들어도 그대로 유지해요.
+              <p className="flex items-center gap-1.5 text-[13px] leading-[18px] text-muted-foreground">
+                <Lock aria-hidden className="size-4 text-highlight" strokeWidth={2.2} />
+                확정한 드릴은 그대로 유지해요.
                 {total !== c.total_minutes ? ` 목표 ${c.total_minutes}분 · 지금 ${total}분` : ""}
               </p>
             )}
             <div className="flex gap-2">
+              <Button variant="outline" size="lg" className="flex-1" onClick={doRebuild} busy={rebuild.isPending} disabled={busy}>
+                {anyLocked ? "나머지 다시 만들기" : "다시 만들기"}
+              </Button>
               {savedId && !draft.dirty ? (
                 <ButtonLink href={`/training/run?id=${savedId}` as Route} size="lg" className="flex-1">
-                  <Play aria-hidden className="size-5" />
+                  <Play aria-hidden className="size-5" fill="currentColor" />
                   훈련 시작
                 </ButtonLink>
               ) : (
-                <>
-                  <Button variant="outline" size="lg" className="flex-1 lg:hidden" onClick={doRebuild} busy={rebuild.isPending} disabled={busy}>
-                    나머지 다시 만들기
-                  </Button>
-                  <Button size="lg" className="flex-1" onClick={doSave} busy={save.isPending} disabled={busy || problems.length > 0}>
-                    저장
-                  </Button>
-                </>
+                <Button size="lg" className="flex-1" onClick={doSave} busy={save.isPending} disabled={busy || problems.length > 0}>
+                  저장
+                </Button>
               )}
             </div>
           </div>
         ) : savedId ? (
           <ButtonLink href={`/training/run?id=${savedId}` as Route} size="lg" className="flex-1">
-            <Play aria-hidden className="size-5" />
+            <Play aria-hidden className="size-5" fill="currentColor" />
             이 훈련으로 개인 기록 남기기
           </ButtonLink>
         ) : null
       }
     >
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[300px_1fr] lg:items-start lg:gap-6">
-        <div className="flex flex-col gap-4 lg:sticky lg:top-20">
-          {canEdit ? (
-            <TextField
-              label="훈련 이름"
-              value={draft.title}
-              maxLength={60}
-              onChange={(e) => update((d) => ({ ...d, title: e.target.value }))}
-            />
-          ) : (
-            <h2 className="text-m-title-2">{draft.title}</h2>
-          )}
-          <div className="hidden lg:block">{conditionsPanel}</div>
-          <div className="flex flex-wrap gap-1.5 lg:hidden">
-            {chips.map((t) => (
-              <span key={t} className="rounded-full bg-secondary px-2.5 py-1 text-[12px] leading-4 font-semibold text-secondary-foreground">
-                {t}
-              </span>
-            ))}
+      <div className="-mt-1 flex flex-col gap-3 lg:grid lg:grid-cols-[300px_1fr] lg:items-start lg:gap-6">
+        <div className="flex flex-col gap-3 lg:sticky lg:top-20 lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-4">
+          {chipRow}
+          <div className="flex items-center gap-1">
+            <p className="min-w-0 flex-1 truncate text-[15px] font-semibold">{draft.title}</p>
+            {canEdit ? (
+              <button type="button" aria-label="훈련 이름 바꾸기" onClick={() => setRenaming(true)} className="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted">
+                <Pencil aria-hidden className="size-4" />
+              </button>
+            ) : null}
           </div>
+          {canEdit ? (
+            <button
+              type="button"
+              onClick={() => setReorder({ before: draft.items, selected: null })}
+              className="-my-1.5 flex min-h-11 items-center gap-1.5 self-start text-[13px] leading-[18px] text-muted-foreground"
+            >
+              <svg width="10" height="14" viewBox="0 0 14 20" aria-hidden className="fill-input">
+                {[4, 10, 16].flatMap((y) => [4, 10].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.6" />))}
+              </svg>
+              길게 눌러 순서 바꾸기
+            </button>
+          ) : null}
+          {savedId && canEdit ? (
+            <Switch
+              label="템플릿으로 저장"
+              description="훈련 목록의 템플릿에 모아 두고 다시 써요"
+              checked={!!isTemplate}
+              disabled={patchSession.isPending}
+              onChange={(v) => patchSession.mutate({ id: savedId, is_template: v })}
+            />
+          ) : null}
+          {savedId && canEdit ? (
+            <button type="button" onClick={() => setConfirmDelete(true)} className="hidden min-h-11 items-center gap-1.5 self-start text-[13px] font-semibold text-destructive lg:flex">
+              <Trash2 aria-hidden className="size-4" />
+              훈련 삭제
+            </button>
+          ) : null}
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2.5">
           {draft.llmFellBack && canEdit ? (
             <div role="status" className="flex items-start gap-3 rounded-lg bg-warning-subtle p-3">
               <Sparkles aria-hidden className="mt-0.5 size-5 shrink-0" />
@@ -351,57 +676,21 @@ function Builder({ draft, canEdit, savedId }: { draft: Draft; canEdit: boolean; 
               </div>
             </div>
           ) : null}
-          {[rebuild.error, retry.error, save.error, remove.error].map((e, n) => (e ? <ErrorState key={n} error={e} /> : null))}
-
-          {canEdit ? (
-            <Button variant="ghost" className="self-start" aria-pressed={reorder} onClick={() => setReorder((r) => !r)}>
-              <ArrowUpDown aria-hidden className="size-4" />
-              {reorder ? "순서 바꾸기 끝내기" : "순서 바꾸기"}
-            </Button>
+          {[rebuild.error, retry.error, save.error, remove.error, patchSession.error].map((e, n) => (e ? <ErrorState key={n} error={e} /> : null))}
+          {phaseList}
+          {savedId && canEdit ? (
+            <button type="button" onClick={() => setConfirmDelete(true)} className="mt-2 flex min-h-11 items-center gap-1.5 self-center text-[13px] font-semibold text-destructive lg:hidden">
+              <Trash2 aria-hidden className="size-4" />
+              훈련 삭제
+            </button>
           ) : null}
-
-          {byPhase(draft.items).map((g) => (
-            <section key={g.phase} className="flex flex-col gap-2" aria-label={PHASE_LABEL[g.phase]}>
-              <h2 className="flex items-center gap-2 text-label text-muted-foreground">
-                <span aria-hidden className={"size-2 rounded-full " + PHASE_DOT[g.phase]} />
-                {PHASE_LABEL[g.phase]} · {totalMinutes(g.items)}분
-              </h2>
-              {g.items.map((i, n) => (
-                <ItemCard
-                  first={n === 0}
-                  last={n === g.items.length - 1}
-                  key={i.key}
-                  i={i}
-                  draft={draft}
-                  drill={byId.get(i.drill_id)}
-                  open={open === i.key}
-                  onOpen={() => setOpen((o) => (o === i.key ? null : i.key))}
-                  editable={canEdit}
-                  reorder={reorder}
-                  onMove={(dir) => setItems((items) => moveItem(items, i.key, dir))}
-                  onLock={() => patch(i.key, { is_locked: !i.is_locked })}
-                  onSwap={() => openSwap(i.key)}
-                  onMinutes={() => setMinutesFor(i.key)}
-                  onRemove={() => {
-                    setOpen(null);
-                    setItems((items) => items.filter((x) => x.key !== i.key));
-                  }}
-                />
-              ))}
-              {canEdit && !reorder ? (
-                <button
-                  type="button"
-                  onClick={() => setAddTo(g.phase)}
-                  className="flex h-11 items-center justify-center gap-1.5 rounded-md border border-dashed border-border text-[14px] font-semibold text-muted-foreground hover:bg-muted"
-                >
-                  <Plus aria-hidden className="size-4" />
-                  {PHASE_LABEL[g.phase]}에 드릴 추가
-                </button>
-              ) : null}
-            </section>
-          ))}
         </div>
       </div>
+
+      <Sheet open={renaming} onClose={() => setRenaming(false)} title="훈련 이름">
+        <TextField label="훈련 이름" value={draft.title} maxLength={60} onChange={(e) => update((d) => ({ ...d, title: e.target.value }))} />
+        <Button onClick={() => setRenaming(false)}>완료</Button>
+      </Sheet>
 
       <Sheet open={!!minutesItem} onClose={() => setMinutesFor(null)} title="드릴 시간">
         {minutesItem ? (
@@ -512,7 +801,7 @@ function BuildPage() {
           <Loading />
         </TaskPage>
       );
-    return <Builder draft={draft} canEdit={session.data.can_edit} savedId={id} />;
+    return <Builder draft={draft} canEdit={session.data.can_edit} savedId={id} isTemplate={session.data.is_template} />;
   }
 
   if (!draft || draft.sessionId)

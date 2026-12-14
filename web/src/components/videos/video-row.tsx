@@ -3,6 +3,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { Video } from "@/lib/api/types";
 import { eventWhen } from "@/lib/dates";
+import { videoLength } from "@/lib/logs";
 
 export function VideoRow({ v }: { v: Video }) {
   return (
@@ -20,6 +21,8 @@ export function VideoRow({ v }: { v: Video }) {
             <ListVideo className="size-3" />
             {v.item_count ?? ""}
           </span>
+        ) : v.duration_seconds != null ? (
+          <span className="absolute right-1 bottom-1 rounded-sm bg-black/75 px-1 text-[11px] font-semibold text-white tabular">{videoLength(v.duration_seconds)}</span>
         ) : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">

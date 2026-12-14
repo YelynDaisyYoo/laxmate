@@ -44,6 +44,8 @@ class DrillCard(BaseModel):
     gender_scope: Scope
     skills: list[str]
     saved: bool
+    # the court diagram, for the small picture in lists (null in the detail, which has animation)
+    thumb: dict[str, Any] | None = None
 
 
 class FamilyMember(BaseModel):
@@ -152,7 +154,7 @@ def list_drills(user: User) -> list[dict[str, Any]]:
     with user_tx(user.claims) as conn:
         return conn.execute(
             _CARD
-            + """ from drills d where d.is_reviewed
+            + """, d.animation as thumb from drills d where d.is_reviewed
                   order by (d.base_drill_id is not null), d.area nulls last, d.level, d.name"""
         ).fetchall()
 

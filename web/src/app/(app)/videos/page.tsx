@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/shell/page-header";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { VideoRow } from "@/components/videos/video-row";
@@ -27,16 +28,17 @@ export default function Page() {
   const groups = byMonth(videos.data ?? []);
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="text-m-title-1 lg:text-title-1">훈련 영상</h1>
-          <p className="text-caption text-muted-foreground">{scope.current ? scope.current.name : "개인"}{videos.data ? ` · ${videos.data.length}개` : ""}</p>
-        </div>
-        <ButtonLink href="/videos/add">
-          <Plus aria-hidden className="size-4" />
-          영상
-        </ButtonLink>
-      </div>
+      <PageHeader
+        title="훈련 영상"
+        back="/records"
+        sub={`${scope.current ? scope.current.name : "개인"}${videos.data ? ` · ${videos.data.length}개` : ""}`}
+        right={
+          <ButtonLink href="/videos/add" className="h-10 px-3">
+            <Plus aria-hidden className="size-4" />
+            영상
+          </ButtonLink>
+        }
+      />
       <div role="group" aria-label="보기" className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
         {(
           [
@@ -52,7 +54,7 @@ export default function Page() {
             aria-pressed={filter === k}
             onClick={() => setFilter(k)}
             className={
-              "h-9 shrink-0 rounded-full border px-3.5 text-[13px] " +
+              "h-10 shrink-0 rounded-full border px-3.5 text-[13px] " +
               (filter === k ? "border-primary bg-primary font-bold text-primary-foreground" : "border-input bg-card font-semibold")
             }
           >

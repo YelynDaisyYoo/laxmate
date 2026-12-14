@@ -589,6 +589,18 @@
             ],
             "title": "Stage",
             "type": "string"
+          },
+          "thumb": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb"
           }
         },
         "required": [
@@ -883,6 +895,18 @@
             },
             "title": "Themes",
             "type": "array"
+          },
+          "thumb": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb"
           }
         },
         "required": [
@@ -2619,6 +2643,17 @@
             "title": "Drill Id",
             "type": "string"
           },
+          "drill_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drill Level"
+          },
           "drill_name": {
             "title": "Drill Name",
             "type": "string"
@@ -2649,6 +2684,17 @@
       },
       "PlaylistItemOut": {
         "properties": {
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
           "position": {
             "title": "Position",
             "type": "integer"
@@ -3041,6 +3087,17 @@
       },
       "ResolveOut": {
         "properties": {
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
           "embed_url": {
             "title": "Embed Url",
             "type": "string"
@@ -3342,6 +3399,17 @@
             "format": "uuid",
             "title": "Drill Id",
             "type": "string"
+          },
+          "drill_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drill Level"
           },
           "drill_name": {
             "title": "Drill Name",
@@ -4117,6 +4185,11 @@
             "title": "Areas",
             "type": "array"
           },
+          "attended": {
+            "default": 0,
+            "title": "Attended",
+            "type": "integer"
+          },
           "bars": {
             "items": {
               "$ref": "#/components/schemas/Bar"
@@ -4158,6 +4231,16 @@
           "sessions": {
             "title": "Sessions",
             "type": "integer"
+          },
+          "streak_weeks": {
+            "default": 0,
+            "title": "Streak Weeks",
+            "type": "integer"
+          },
+          "this_week_logged": {
+            "default": false,
+            "title": "This Week Logged",
+            "type": "boolean"
           },
           "total_minutes": {
             "title": "Total Minutes",
@@ -4725,6 +4808,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
           "embed_url": {
             "title": "Embed Url",
             "type": "string"
@@ -5029,6 +5123,17 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
           },
           "embed_url": {
             "title": "Embed Url",

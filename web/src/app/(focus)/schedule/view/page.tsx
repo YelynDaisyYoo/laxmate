@@ -18,7 +18,7 @@ import { eventWhen, googleCalendarUrl, relativeWhen } from "@/lib/dates";
 import { placePageUrl, useLivePlace } from "@/lib/places";
 import { TYPE_LABEL, useDeleteSchedule, useRsvps, useSchedule, useSetRsvp } from "@/lib/schedules";
 import { VideoRow } from "@/components/videos/video-row";
-import type { ShareContent } from "@/lib/kakao-share";
+import { kakaoShareAvailable, type ShareContent, shareToKakao } from "@/lib/kakao-share";
 import { useVideos } from "@/lib/videos";
 
 function PlaceLine({ s }: { s: Schedule }) {
@@ -119,8 +119,11 @@ function Detail({ s }: { s: Schedule }) {
     button: isTeam ? "참석 응답하기" : "일정 보기",
   };
 
+  function shareContent(): ShareContent {
+    return { ...base, description: [eventWhen(s.start_at, s.end_at), s.place_name].filter(Boolean).join(" · ") + counts };
+  }
   function share() {
-    setSharing({ ...base, description: [eventWhen(s.start_at, s.end_at), s.place_name].filter(Boolean).join(" · ") + counts });
+    setSharing(shareContent());
   }
 
   function remind() {
@@ -150,9 +153,17 @@ function Detail({ s }: { s: Schedule }) {
             <CalendarPlus aria-hidden className="size-[18px]" />
             구글 캘린더에 추가
           </a>
-          <Button size="lg" onClick={share}>
-            공유
-          </Button>
+          <button
+            type="button"
+            onClick={() => {
+              // KakaoTalk straight away; the share sheet (link copy, phone menu) if it can't open.
+              if (!kakaoShareAvailable()) return share();
+              shareToKakao(shareContent()).catch(share);
+            }}
+            className="inline-flex h-13 flex-1 items-center justify-center gap-1.5 rounded-md bg-[#FEE500] px-4 text-[15px] font-bold text-[#191919] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            카카오톡 공유
+          </button>
         </>
       }
     >

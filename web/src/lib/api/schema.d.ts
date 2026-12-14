@@ -917,6 +917,10 @@ export interface components {
              * @enum {string}
              */
             stage: "easy" | "standard" | "hard";
+            /** Thumb */
+            thumb?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** DrillDetail */
         DrillDetail: {
@@ -1006,6 +1010,10 @@ export interface components {
             steps: components["schemas"]["StepOut"][];
             /** Themes */
             themes: components["schemas"]["ThemeOut"][];
+            /** Thumb */
+            thumb?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** FamilyMember */
         FamilyMember: {
@@ -1552,6 +1560,8 @@ export interface components {
             coaching_point?: string | null;
             /** Drill Id */
             drill_id: string;
+            /** Drill Level */
+            drill_level?: number | null;
             /** Drill Name */
             drill_name: string;
             /** Minutes */
@@ -1564,6 +1574,8 @@ export interface components {
         };
         /** PlaylistItemOut */
         PlaylistItemOut: {
+            /** Duration Seconds */
+            duration_seconds?: number | null;
             /** Position */
             position: number;
             /** Thumbnail Url */
@@ -1685,6 +1697,8 @@ export interface components {
         };
         /** ResolveOut */
         ResolveOut: {
+            /** Duration Seconds */
+            duration_seconds?: number | null;
             /** Embed Url */
             embed_url: string;
             /** Item Count */
@@ -1798,6 +1812,8 @@ export interface components {
              * Format: uuid
              */
             drill_id: string;
+            /** Drill Level */
+            drill_level?: number | null;
             /** Drill Name */
             drill_name: string;
             /** Is Locked */
@@ -2033,6 +2049,11 @@ export interface components {
         StatsOut: {
             /** Areas */
             areas: components["schemas"]["AreaShare"][];
+            /**
+             * Attended
+             * @default 0
+             */
+            attended: number;
             /** Bars */
             bars: components["schemas"]["Bar"][];
             /** Log Count */
@@ -2048,6 +2069,16 @@ export interface components {
             previous_minutes: number | null;
             /** Sessions */
             sessions: number;
+            /**
+             * Streak Weeks
+             * @default 0
+             */
+            streak_weeks: number;
+            /**
+             * This Week Logged
+             * @default false
+             */
+            this_week_logged: boolean;
             /** Total Minutes */
             total_minutes: number;
             /** Video Count */
@@ -2206,6 +2237,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
             /** Embed Url */
             embed_url: string;
             /**
@@ -2297,6 +2330,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
             /** Embed Url */
             embed_url: string;
             /**

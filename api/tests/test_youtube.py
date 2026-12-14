@@ -93,3 +93,30 @@ def test_playlist_items_skips_bad_entries():
     page = playlist_items(PL, fake, "k")
     assert [i.video_id for i in page.items] == [VID]
     assert page.total == 2
+
+
+def test_durations_parse_iso_lengths():
+    from app.services.youtube import durations, parse_duration
+
+    assert parse_duration("PT6M40S") == 400
+    assert parse_duration("PT1H2M") == 3720
+    assert parse_duration("P1DT1S") == 86401
+    assert parse_duration("P0D") == 0
+    assert parse_duration("bad") is None
+
+    def fake(url, params, headers):
+        assert "videos" in url and params["part"] == "contentDetails"
+        return {"items": [{"id": VID, "contentDetails": {"duration": "PT3M12S"}}, {"id": 5}]}
+
+    assert durations([VID, "bad id!"], fake, "k") == {VID: 192}
+    assert durations([VID], fake, "") == {}
+
+
+def test_resolve_reads_video_length_with_key():
+    def fake(url, params, headers):
+        if "oembed" in url:
+            return {"title": "훈련", "thumbnail_url": "https://i.ytimg.com/vi/x/hq.jpg"}
+        return {"items": [{"id": VID, "contentDetails": {"duration": "PT14M5S"}}]}
+
+    info = resolve(parse_youtube_url(f"https://youtu.be/{VID}"), fake, "k")
+    assert info.duration_seconds == 845

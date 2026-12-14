@@ -19,16 +19,12 @@ export function Switch({ label, description, checked, onChange, disabled }: Prop
         aria-labelledby={id}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={
-          "flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:opacity-50 " +
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring " +
-          (checked ? "bg-primary" : "bg-input")
-        }
+        className="-mr-1 flex h-11 w-14 shrink-0 items-center justify-center rounded-full disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <span
-          aria-hidden
-          className={"size-6 rounded-full bg-card shadow-card transition-transform " + (checked ? "translate-x-5" : "")}
-        />
+        {/* the 48×28 track sits inside a 56×44 tap target */}
+        <span aria-hidden className={"flex h-7 w-12 items-center rounded-full p-0.5 transition-colors " + (checked ? "bg-primary" : "bg-input")}>
+          <span className={"size-6 rounded-full bg-card shadow-card transition-transform " + (checked ? "translate-x-5" : "")} />
+        </span>
       </button>
     </div>
   );

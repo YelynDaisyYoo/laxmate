@@ -46,6 +46,18 @@ function NewTeam() {
         jersey: state.jersey ? Number(state.jersey) : null,
       });
       scope.choose(team.id);
+      if (state.homePlace?.kakao_place_id) {
+        // The place was picked as my own; the team gets its own copy (same Kakao place, same name).
+        try {
+          const name = state.homePlace.name;
+          const place = await call<{ id: string }>(
+            api.POST("/places", { body: { query: name.length >= 2 ? name : `${name} 장소`, kakao_place_id: state.homePlace.kakao_place_id, name, team_id: team.id } }),
+          );
+          await call(api.PATCH("/teams/{team_id}", { params: { path: { team_id: team.id } }, body: { home_place_id: place.id } }));
+        } catch {
+          /* the team exists; the place can be set again from 팀 정보 수정 */
+        }
+      }
       let logoFailed = false;
       if (state.logoFile) {
         try {
@@ -73,7 +85,7 @@ function NewTeam() {
         </Button>
       }
     >
-      <TeamFormFields state={state} set={set} showJersey showErrors={showErrors} />
+      <TeamFormFields state={state} set={set} showJersey showErrors={showErrors} homePlace />
       <TeamPreviewCard state={state} />
       {error ? (
         <p role="alert" className="text-body-sm text-danger">

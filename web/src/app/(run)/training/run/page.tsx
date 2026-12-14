@@ -13,7 +13,7 @@ import { ErrorState, Loading } from "@/components/ui/states";
 import { api, call } from "@/lib/api/client";
 import type { DrillDetail, Session } from "@/lib/api/types";
 import { drillKeys, players, shortName, SPACE_LABEL } from "@/lib/drills";
-import { clock, minutesText } from "@/lib/logs";
+import { clock, minutesText, useStats } from "@/lib/logs";
 import { addPending, flushOutbox } from "@/lib/outbox";
 import {
   advance,
@@ -193,13 +193,42 @@ function Prepare({ id, scheduleId }: { id: string; scheduleId: string | null }) 
   );
 }
 
+/** 크게 보기: the drill's court full screen on navy, with playback, while the clock keeps running. */
+function RunVisual({ d, step, onStep, remain, onClose }: { d: RunDrill; step: number; onStep: (i: number) => void; remain: number; onClose: () => void }) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+  return (
+    <div role="dialog" aria-modal aria-label={`${d.name} 크게 보기`} className="fixed inset-0 z-40 flex flex-col bg-[#0B1426] text-white">
+      <div className="flex items-center gap-2 px-4 pt-[calc(12px+env(safe-area-inset-top))] pb-2">
+        <h2 className="min-w-0 flex-1 truncate text-[16px] font-bold">{d.name}</h2>
+        <button type="button" aria-label="닫기" onClick={onClose} className="flex size-11 items-center justify-center rounded-md hover:bg-white/10">
+          <X aria-hidden className="size-6" />
+        </button>
+      </div>
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-4 px-3">
+        <DrillDiagram diagram={d.diagram} steps={d.steps} tone="dark" step={step} onStepChange={onStep} />
+      </div>
+      <p className="pb-[calc(24px+env(safe-area-inset-bottom))] text-center text-[15px] font-semibold text-white/70 tabular">
+        {remain >= 0 ? `남은 시간 ${clock(remain)}` : `${clock(-remain)} 초과`}
+      </p>
+    </div>
+  );
+}
+
 function Running({ run }: { run: Run }) {
   const router = useRouter();
   const { update } = useRun();
   const online = useOnline();
   const now = useTick(!!run.runningSince);
   useWakeLock(!!run.runningSince);
-  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [big, setBig] = useState(false);
+  const [stepOf, setStepOf] = useState<{ index: number; step: number }>({ index: run.index, step: 0 });
+  const step = stepOf.index === run.index ? stepOf.step : 0;
+  const setStep = (i: number) => setStepOf({ index: run.index, step: i });
   const d = run.drills[run.index]!;
   const next = run.drills[run.index + 1];
   const elapsed = currentSeconds(run, now);
@@ -208,137 +237,167 @@ function Running({ run }: { run: Run }) {
   const posInPhase = run.drills.slice(0, run.index + 1).filter((x) => x.phase === d.phase).length;
   const total = totalPlanned(run);
   const last = run.index === run.drills.length - 1;
+  const share = Math.min(1, Math.max(0, elapsed / (d.minutes * 60)));
+  const hasDiagram = !!d.diagram;
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-background">
-      <div role="status" className="flex items-center gap-2 border-b border-border bg-card px-4 py-2 text-caption">
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-card">
+      <div role="status" className="flex items-center gap-2 bg-[#14213D] px-4 pt-[env(safe-area-inset-top)] text-[13px] text-white">
         {online ? (
-          <span className="flex-1 text-muted-foreground">{run.teamName ?? "개인 훈련"} · {run.title}</span>
+          <span className="min-w-0 flex-1 truncate text-white/80">
+            {run.teamName ?? "개인 훈련"} · {run.title}
+          </span>
         ) : (
-          <span className="flex flex-1 items-center gap-1.5 font-semibold">
+          <span className="flex flex-1 items-center gap-1.5">
             <WifiOff aria-hidden className="size-4" />
             오프라인 · 연결되면 자동 저장
           </span>
         )}
-        <button type="button" onClick={() => setConfirmEnd(true)} className="flex h-9 items-center gap-1 rounded-md px-2 font-semibold hover:bg-muted">
-          <X aria-hidden className="size-4" />
+        <button type="button" onClick={() => setMenu(true)} className="flex h-11 items-center px-1 font-bold underline underline-offset-2">
           끝내기
         </button>
       </div>
 
-      <div className="flex flex-col gap-2 px-4 pt-3">
-        <div className="flex justify-between text-caption text-muted-foreground">
-          <span className="font-semibold text-foreground">
+      <div className="flex flex-col gap-1.5 px-4 pt-3.5">
+        <div className="flex justify-between text-[12px] leading-4 text-muted-foreground">
+          <span className="font-bold text-foreground">
             {PHASE_LABEL[d.phase]} {posInPhase} / {inPhase.length}
           </span>
           <span>
             전체 {total}분 중 {minutesLeft(run, now)}분 남음
           </span>
         </div>
-        <div
-          role="progressbar"
-          aria-label="훈련 진행"
-          aria-valuemin={0}
-          aria-valuemax={run.drills.length}
-          aria-valuenow={run.index}
-          className="flex gap-1"
-        >
+        <div role="progressbar" aria-label="훈련 진행" aria-valuemin={0} aria-valuemax={run.drills.length} aria-valuenow={run.index} className="flex h-2 gap-1">
           {run.drills.map((x, i) => (
             <span
               key={i}
               style={{ flexGrow: x.minutes }}
               className={
-                "h-1.5 rounded-full " +
-                (i < run.index ? (run.done[i] ? "bg-primary" : "bg-muted-foreground/40") : i === run.index ? "bg-highlight" : "bg-muted")
+                "overflow-hidden rounded-full " +
+                (i < run.index ? (run.done[i] ? "bg-primary" : "bg-muted-foreground/40") : i === run.index ? "flex bg-highlight/30" : "bg-muted")
               }
-            />
+            >
+              {i === run.index ? <span className="block h-full bg-highlight" style={{ width: `${share * 100}%` }} /> : null}
+            </span>
           ))}
         </div>
       </div>
 
       <p
         aria-label={remain >= 0 ? `남은 시간 ${clock(remain)}` : `${clock(-remain)} 초과`}
-        className={"py-4 text-center font-display text-[64px] leading-none font-bold tabular " + (remain < 0 ? "text-highlight" : "")}
+        className={"pt-2 text-center font-display text-[104px] leading-[1.05] font-extrabold tracking-[-0.04em] tabular " + (remain < 0 ? "text-highlight" : "")}
       >
         {remain >= 0 ? clock(remain) : `+${clock(-remain)}`}
       </p>
-      {!run.runningSince ? <p className="-mt-2 text-center text-caption font-semibold text-muted-foreground">일시정지됨</p> : null}
+      {!run.runningSince ? <p className="text-center text-caption font-semibold text-muted-foreground">일시정지됨</p> : null}
 
-      <main className="flex flex-1 flex-col gap-4 px-4 pb-4">
+      <main className="flex flex-1 flex-col gap-3 px-4 pt-2 pb-4">
         <div>
-          <h1 className="text-m-title-2">{d.name}</h1>
-          <p className="text-body-sm text-muted-foreground">{[`${d.minutes}분`, d.meta].filter(Boolean).join(" · ")}</p>
+          <h1 className="text-[22px] leading-7 font-bold">{d.name}</h1>
+          <p className="text-[13px] leading-[18px] text-muted-foreground">{d.meta || `${d.minutes}분`}</p>
         </div>
         {d.note ? <p className="rounded-md bg-secondary px-3 py-2 text-body-sm">“{d.note}”</p> : null}
-        {d.diagram ? <DrillDiagram key={`${run.index}`} diagram={d.diagram} steps={d.steps} /> : null}
+        {hasDiagram ? <DrillDiagram key={run.index} diagram={d.diagram} steps={d.steps} compact step={step} onExpand={() => setBig(true)} /> : null}
         {d.steps.length ? (
-          <ol className="flex flex-col gap-2">
-            {d.steps.map((s, n) => (
-              <li key={n} className="flex gap-3 text-body">
-                <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary font-display text-[13px] font-bold text-primary-foreground">
-                  {n + 1}
-                </span>
-                <span>
-                  {s.title ? <strong className="font-semibold">{s.title} · </strong> : null}
-                  {s.text}
-                </span>
-              </li>
-            ))}
+          <ol className="flex flex-col gap-1">
+            {d.steps.map((st, n) => {
+              const on = hasDiagram && n === step;
+              const row = (
+                <>
+                  <span
+                    aria-hidden
+                    className={
+                      "flex size-6 shrink-0 items-center justify-center rounded-full font-display text-[12px] font-bold " +
+                      (on ? "bg-highlight text-highlight-foreground" : "bg-secondary text-secondary-foreground")
+                    }
+                  >
+                    {n + 1}
+                  </span>
+                  <span className={"text-[15px] leading-[22px] " + (on ? "font-bold" : "")}>{st.title ? `${st.title} · ${st.text}` : st.text}</span>
+                </>
+              );
+              return (
+                <li key={n}>
+                  {hasDiagram ? (
+                    <button type="button" aria-current={on ? "step" : undefined} onClick={() => setStep(n)} className="flex min-h-10 w-full items-start gap-3 rounded-md py-1 text-left">
+                      {row}
+                    </button>
+                  ) : (
+                    <div className="flex items-start gap-3 py-1">{row}</div>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         ) : null}
         {d.coaching_points.length ? (
-          <section className="rounded-lg border border-border bg-card p-3">
-            <p className="text-label text-muted-foreground">코칭 포인트</p>
-            <ul className="mt-1 flex list-disc flex-col gap-1 pl-5 text-body-sm">
-              {d.coaching_points.map((s, n) => (
-                <li key={n}>{s}</li>
+          <section className="rounded-lg bg-secondary px-4 py-3 text-secondary-foreground">
+            <p className="text-[14px] font-bold">코칭 포인트</p>
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5 text-[14px] leading-5">
+              {d.coaching_points.map((cp, n) => (
+                <li key={n}>{cp}</li>
               ))}
             </ul>
           </section>
         ) : null}
       </main>
 
-      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))]">
-        <p className="truncate text-caption text-muted-foreground">{next ? `다음: ${next.name} · ${next.minutes}분` : "마지막 드릴이에요"}</p>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            aria-label="이전 드릴"
-            disabled={run.index === 0}
-            onClick={() => update((r) => back(r))}
-            className="flex size-13 items-center justify-center rounded-md border border-input disabled:opacity-30"
-          >
-            <ChevronLeft aria-hidden className="size-5" />
-          </button>
+      <div className="sticky bottom-0 flex flex-col gap-2.5 bg-card px-4 pt-2.5 pb-[calc(24px+env(safe-area-inset-bottom))]">
+        <p className="truncate border-t border-border pt-2.5 text-[13px] text-muted-foreground">{next ? `다음: ${next.name} · ${next.minutes}분` : "마지막 드릴이에요"}</p>
+        <div className="flex gap-2.5">
           <button
             type="button"
             aria-label={run.runningSince ? "일시정지" : "다시 시작"}
             aria-pressed={!run.runningSince}
             onClick={() => update((r) => (r.runningSince ? pause(r) : resume(r)))}
-            className="flex size-13 items-center justify-center rounded-md border border-input"
+            className="flex h-16 w-[88px] shrink-0 items-center justify-center rounded-[16px] border-2 border-primary text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            {run.runningSince ? <Pause aria-hidden className="size-5" /> : <Play aria-hidden className="size-5" />}
+            {run.runningSince ? <Pause aria-hidden className="size-6" fill="currentColor" /> : <Play aria-hidden className="size-6" fill="currentColor" />}
           </button>
           <button
             type="button"
-            aria-label="건너뛰기"
-            onClick={() => update((r) => advance(r, false))}
-            className="flex size-13 items-center justify-center rounded-md border border-input"
+            onClick={() => update((r) => advance(r, true))}
+            className="flex h-16 flex-1 items-center justify-center rounded-[16px] bg-primary text-[20px] font-bold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <SkipForward aria-hidden className="size-5" />
-          </button>
-          <Button size="lg" className="flex-1" onClick={() => update((r) => advance(r, true))}>
             {last ? "훈련 끝내기" : "다음 드릴 →"}
-          </Button>
+          </button>
         </div>
       </div>
 
-      <Sheet open={confirmEnd} onClose={() => setConfirmEnd(false)} title="훈련을 끝낼까요?">
+      {big && hasDiagram ? <RunVisual d={d} step={step} onStep={setStep} remain={remain} onClose={() => setBig(false)} /> : null}
+
+      <Sheet open={menu} onClose={() => setMenu(false)} title="훈련을 끝낼까요?">
         <p className="text-body-sm text-muted-foreground">지금까지 한 내용으로 기록을 남겨요. 지금 드릴은 끝낸 것으로 칠까요?</p>
         <Button onClick={() => update((r) => finish({ ...r, done: r.done.map((x, i) => (i === r.index ? true : x)) }))}>끝낸 것으로 하고 마치기</Button>
         <Button variant="outline" onClick={() => update((r) => finish(r))}>
           여기까지만 하고 마치기
         </Button>
+        <div className="flex gap-2 border-t border-border pt-3">
+          <Button
+            variant="outline"
+            className="flex-1"
+            disabled={run.index === 0}
+            onClick={() => {
+              update((r) => back(r));
+              setMenu(false);
+            }}
+          >
+            <ChevronLeft aria-hidden className="size-4" />
+            이전 드릴로
+          </Button>
+          <Button
+            variant="outline"
+            className="flex-1"
+            disabled={last}
+            onClick={() => {
+              update((r) => advance(r, false));
+              setMenu(false);
+            }}
+          >
+            이 드릴 건너뛰기
+            <SkipForward aria-hidden className="size-4" />
+          </Button>
+        </div>
         <Button
           variant="ghost"
           className="text-danger"
@@ -356,8 +415,12 @@ function Running({ run }: { run: Run }) {
 
 function Done({ run }: { run: Run }) {
   const router = useRouter();
+  const stats = useStats("all");
   const minutes = Math.round(((run.finishedAt ?? run.startedAt) - run.startedAt) / 60000);
   const done = run.done.filter(Boolean).length;
+  // This run is not in the stats yet: count it in.
+  const attended = stats.data ? (stats.data.attended ?? 0) + (run.scheduleId ? 1 : 0) : null;
+  const streak = stats.data ? (stats.data.streak_weeks ?? 0) + (stats.data.this_week_logged ? 0 : 1) : null;
   const keep = (next: Route) => {
     // The record is saved either way; "나중에" only skips the scores and reflection.
     addPending({ key: run.key, body: toLogBody(run), title: run.title });
@@ -365,33 +428,38 @@ function Done({ run }: { run: Run }) {
     void flushOutbox();
     router.replace(next);
   };
+  const tiles: [string, string][] = [
+    [`${done}/${run.drills.length}`, "드릴"],
+    [attended === null ? "–" : String(attended), "출석"],
+    [streak === null ? "–" : `${streak}주`, "연속"],
+  ];
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-background px-4 pt-10 pb-[calc(20px+env(safe-area-inset-bottom))]">
-      <main className="flex flex-1 flex-col items-center gap-4 text-center">
-        <p className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-caption font-semibold text-secondary-foreground">
-          <Check aria-hidden className="size-4" />
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-background">
+      <main className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-8 text-center">
+        <span aria-hidden className="flex size-28 items-center justify-center rounded-[28px] bg-[#14213D]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a static svg in /public */}
+          <img src="/brand/laxmate-icon-dark.svg" alt="" className="size-20" />
+        </span>
+        <p className="mt-2 flex items-center gap-1.5 text-[14px] font-semibold text-success">
+          <Check aria-hidden className="size-4" strokeWidth={3} />
           훈련 완료
         </p>
-        <h1 className="text-m-title-1">{minutesText(minutes)}, 잘했어요</h1>
-        <div className="grid w-full grid-cols-2 gap-2">
-          <div className="rounded-lg border border-border bg-card p-4">
-            <p className="font-display text-[28px] leading-8 font-bold tabular">
-              {done}/{run.drills.length}
-            </p>
-            <p className="text-caption text-muted-foreground">드릴</p>
-          </div>
-          <div className="rounded-lg border border-border bg-card p-4">
-            <p className="font-display text-[28px] leading-8 font-bold tabular">{minutes}</p>
-            <p className="text-caption text-muted-foreground">분</p>
-          </div>
+        <h1 className="font-display text-[32px] leading-[38px] font-extrabold tracking-[-0.02em]">{minutes}분, 잘했어요</h1>
+        <div className="mt-2 grid w-full grid-cols-3 gap-2">
+          {tiles.map(([v, l]) => (
+            <div key={l} className="rounded-[14px] border border-border bg-card py-3">
+              <p className="font-display text-[22px] leading-7 font-bold tabular">{v}</p>
+              <p className="text-[12px] leading-4 text-muted-foreground">{l}</p>
+            </div>
+          ))}
         </div>
-        <p className="text-body-sm text-muted-foreground">
-          오늘 어땠는지 남겨 주세요.
+        <p className="mt-2 text-[15px] leading-[23px] text-muted-foreground">
+          훈련 기록을 남겨주세요.
           <br />
           다음 훈련과 피드백이 더 정확해져요.
         </p>
       </main>
-      <div className="flex gap-2">
+      <div className="flex gap-2 border-t border-border bg-card px-4 pt-3 pb-[calc(20px+env(safe-area-inset-bottom))]">
         <Button variant="outline" size="lg" className="flex-1" onClick={() => keep("/training")}>
           나중에
         </Button>
