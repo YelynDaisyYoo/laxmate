@@ -1,5 +1,6 @@
 "use client";
 
+import { videoLength } from "@/lib/logs";
 import { CalendarDays, ChevronRight, ExternalLink, Link2, Trash2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -24,7 +25,7 @@ function Player({ v }: { v: VideoDetail }) {
   return (
     <TaskPage
       title={v.title}
-      step={v.kind === "playlist" ? `재생목록${v.item_count != null ? ` · 영상 ${v.item_count}개` : ""}` : "영상"}
+      step={v.kind === "playlist" ? `재생목록${v.item_count != null ? ` · 영상 ${v.item_count}개` : ""}` : `영상${v.duration_seconds != null ? ` · ${videoLength(v.duration_seconds)}` : ""}`}
       back="/videos"
       action={
         v.is_mine ? (
@@ -98,10 +99,13 @@ function Player({ v }: { v: VideoDetail }) {
               className={"flex items-center gap-3 rounded-md px-2 py-1.5 text-left " + (item === i.video_id ? "bg-secondary" : "hover:bg-muted")}
             >
               <span className="w-5 text-center text-caption text-muted-foreground tabular">{i.position + 1}</span>
-              <span aria-hidden className="h-[45px] w-[80px] shrink-0 overflow-hidden rounded-sm bg-muted">
+              <span aria-hidden className="relative h-[45px] w-[80px] shrink-0 overflow-hidden rounded-sm bg-muted">
                 {i.thumbnail_url ? (
                   // eslint-disable-next-line @next/next/no-img-element -- YouTube thumbnail
                   <img src={i.thumbnail_url} alt="" className="size-full object-cover" onError={(e) => (e.currentTarget.style.visibility = "hidden")} loading="lazy" />
+                ) : null}
+                {i.duration_seconds != null ? (
+                  <span className="absolute right-0.5 bottom-0.5 rounded-sm bg-black/75 px-1 text-[10px] font-semibold text-white tabular">{videoLength(i.duration_seconds)}</span>
                 ) : null}
               </span>
               <span className="min-w-0 flex-1 truncate text-body-sm">{i.title}</span>

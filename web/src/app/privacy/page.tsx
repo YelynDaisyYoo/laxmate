@@ -25,8 +25,14 @@ export default function PrivacyPage() {
         <p>팀 정보·일정·참석은 같은 팀원이, 개인 기록과 &lsquo;나만&rsquo; 영상은 본인만 봐요. AI 피드백을 만들 때는 기록 내용이 AI 서비스로 보내질 수 있어요.</p>
       </section>
       <section className="flex flex-col gap-2">
-        <h2>지우기</h2>
-        <p>팀에서 나가면 그 팀의 내 정보가 팀원에게 더 이상 보이지 않아요. 계정과 기록을 모두 지우고 싶으면 운영진에게 알려 주세요.</p>
+        <h2>탈퇴</h2>
+        <p>팀에서 나가면 그 팀의 내 정보가 팀원에게 더 이상 보이지 않아요. 탈퇴를 원하시면 관리자에게 문의하세요.</p>
+        <p>
+          관리자 이메일:{" "}
+          <a href="mailto:daisyyoo0315@gmail.com?subject=LaxMate%20%ED%83%88%ED%87%B4%20%EB%AC%B8%EC%9D%98" className="font-semibold underline underline-offset-2">
+            daisyyoo0315@gmail.com
+          </a>
+        </p>
       </section>
     </LegalPage>
   );

@@ -21,6 +21,7 @@ User = Annotated[CurrentUser, Depends(get_current_user)]
 # Uploader is shown as "본명 #등번호" of the video's team, or the plain name when there is none.
 SELECT = """
 select v.id, v.kind, v.youtube_id, v.title, v.thumbnail_url, v.start_seconds, v.item_count,
+       v.duration_seconds,
        v.recorded_on, v.team_id, v.schedule_id, v.log_id, v.visibility, v.memo, v.created_at,
        v.owner_id, (v.owner_id = auth.uid()) as is_mine,
        coalesce(r.display_name, p.name) as uploader_display_name,
@@ -65,6 +66,7 @@ class ResolveOut(BaseModel):
     title: str
     thumbnail_url: str | None
     item_count: int | None
+    duration_seconds: int | None = None
     embed_url: str
 
 
@@ -76,6 +78,7 @@ class VideoOut(BaseModel):
     thumbnail_url: str | None
     start_seconds: int | None
     item_count: int | None
+    duration_seconds: int | None = None
     recorded_on: date
     team_id: UUID | None
     schedule_id: UUID | None
@@ -97,6 +100,7 @@ class PlaylistItemOut(BaseModel):
     title: str
     position: int
     thumbnail_url: str | None
+    duration_seconds: int | None = None
 
 
 class VideoDetail(VideoOut):
@@ -133,6 +137,7 @@ def resolve_link(body: LinkIn, user: User, http: Http) -> dict[str, Any]:
         "title": info.title,
         "thumbnail_url": info.thumbnail_url,
         "item_count": info.item_count,
+        "duration_seconds": info.duration_seconds,
         "embed_url": info.ref.embed_url,
     }
 
@@ -144,9 +149,9 @@ def add_video(body: VideoIn, user: User, http: Http) -> dict[str, Any]:
     with db_errors(), user_tx(user.claims) as conn:
         row = conn.execute(
             """insert into training_videos (owner_id, team_id, kind, youtube_id, title,
-                 thumbnail_url, start_seconds, item_count, recorded_on, schedule_id, log_id,
-                 visibility, memo)
-               values (auth.uid(), %s, %s::video_kind, %s, %s, %s, %s, %s, %s, %s, %s,
+                 thumbnail_url, start_seconds, item_count, duration_seconds, recorded_on,
+                 schedule_id, log_id, visibility, memo)
+               values (auth.uid(), %s, %s::video_kind, %s, %s, %s, %s, %s, %s, %s, %s, %s,
                        %s::video_visibility, %s)
                returning id""",
             (
@@ -157,6 +162,7 @@ def add_video(body: VideoIn, user: User, http: Http) -> dict[str, Any]:
                 info.thumbnail_url,
                 info.ref.start_seconds,
                 info.item_count,
+                info.duration_seconds,
                 body.recorded_on,
                 body.schedule_id,
                 body.log_id,
@@ -215,9 +221,26 @@ def read_video(video_id: UUID, user: User, http: Http) -> dict[str, Any]:
     if row["kind"] == "playlist" and key:
         try:
             page = youtube.playlist_items(row["youtube_id"], http, key)
-            out["items"] = [i.__dict__ for i in page.items]
+            lengths = youtube.durations([i.video_id for i in page.items], http, key)
+            out["items"] = [
+                {**i.__dict__, "duration_seconds": lengths.get(i.video_id)} for i in page.items
+            ]
         except ExternalServiceError:
             out["items"] = None
+    elif row["kind"] == "video" and key and row["duration_seconds"] is None:
+        # Videos added before lengths were kept: look it up once and remember it.
+        try:
+            sec = youtube.durations([row["youtube_id"]], http, key).get(row["youtube_id"])
+        except ExternalServiceError:
+            sec = None
+        if sec is not None:
+            out["duration_seconds"] = sec
+            with user_tx(user.claims) as conn:
+                conn.execute(
+                    """update training_videos set duration_seconds = %s
+                       where id = %s and duration_seconds is null""",
+                    (sec, video_id),
+                )
     return out
 
 

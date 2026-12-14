@@ -1574,6 +1574,8 @@ export interface components {
         };
         /** PlaylistItemOut */
         PlaylistItemOut: {
+            /** Duration Seconds */
+            duration_seconds?: number | null;
             /** Position */
             position: number;
             /** Thumbnail Url */
@@ -1695,6 +1697,8 @@ export interface components {
         };
         /** ResolveOut */
         ResolveOut: {
+            /** Duration Seconds */
+            duration_seconds?: number | null;
             /** Embed Url */
             embed_url: string;
             /** Item Count */
@@ -2233,6 +2237,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
             /** Embed Url */
             embed_url: string;
             /**
@@ -2324,6 +2330,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Duration Seconds */
+            duration_seconds?: number | null;
             /** Embed Url */
             embed_url: string;
             /**

@@ -1,9 +1,9 @@
 "use client";
 
-import { CheckCircle2, ListVideo } from "lucide-react";
+import { CheckCircle2, ClipboardPaste, ListVideo } from "lucide-react";
 import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { TaskPage } from "@/components/ui/page";
@@ -12,6 +12,7 @@ import { ErrorState } from "@/components/ui/states";
 import { TextArea } from "@/components/ui/textarea";
 import type { Resolved } from "@/lib/api/types";
 import { addDays, dayKey, eventWhen, startOfDay } from "@/lib/dates";
+import { videoLength } from "@/lib/logs";
 import { useMyProfile } from "@/lib/me";
 import { useSchedule, useSchedules } from "@/lib/schedules";
 import { useTeamScope } from "@/lib/team-scope";
@@ -40,8 +41,23 @@ function AddForm() {
   const sched = useSchedules(startOfDay(day), startOfDay(addDays(day, 1)));
   const dayItems = (sched.data ?? []).filter((s) => !team || s.team_id === team.team_id || !s.team_id);
 
-  const check = () =>
-    resolve.mutate(url.trim(), {
+  const input = useRef<HTMLInputElement>(null);
+  // Empty field: the button pastes from the clipboard and checks the link in one tap.
+  const paste = async () => {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) return;
+      setUrl(text);
+      setFound(null);
+      if (text.length >= 8) check(text);
+    } catch {
+      // The browser said no (permission or insecure page): put the cursor in the field to paste by hand.
+      input.current?.focus();
+    }
+  };
+
+  const check = (link = url) =>
+    resolve.mutate(link.trim(), {
       onSuccess: (r) => {
         setFound(r);
         if (!title) setTitle(r.title.slice(0, 80));
@@ -78,6 +94,7 @@ function AddForm() {
         <h2 className="text-m-title-3">유튜브 링크</h2>
         <div className="flex gap-2">
           <input
+            ref={input}
             aria-label="유튜브 링크"
             placeholder="유튜브 영상·재생목록 링크"
             inputMode="url"
@@ -88,9 +105,16 @@ function AddForm() {
             }}
             className="h-12 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-body"
           />
-          <Button variant="outline" className="h-12" onClick={check} busy={resolve.isPending} disabled={url.trim().length < 8}>
-            확인
-          </Button>
+          {url.trim() ? (
+            <Button variant="outline" className="h-12" onClick={() => check()} busy={resolve.isPending} disabled={url.trim().length < 8}>
+              확인
+            </Button>
+          ) : (
+            <Button variant="outline" className="h-12 gap-1" onClick={paste} busy={resolve.isPending}>
+              <ClipboardPaste aria-hidden className="size-4" />
+              붙여넣기
+            </Button>
+          )}
         </div>
         <p className="text-caption text-muted-foreground">공개 또는 미등록 영상만 넣을 수 있어요. 비공개 영상은 다른 팀원이 볼 수 없어요.</p>
         {resolve.error ? <ErrorState error={resolve.error} /> : null}
@@ -106,6 +130,8 @@ function AddForm() {
                   <ListVideo className="size-3" />
                   {found.item_count ?? ""}
                 </span>
+              ) : found.duration_seconds != null ? (
+                <span className="absolute right-1 bottom-1 rounded-sm bg-black/75 px-1 text-[11px] font-semibold text-white tabular">{videoLength(found.duration_seconds)}</span>
               ) : null}
             </span>
             <div className="min-w-0">
@@ -120,6 +146,8 @@ function AddForm() {
         ) : null}
       </section>
 
+      <section aria-labelledby="video-info" className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 shadow-card">
+      <h2 id="video-info" className="text-m-title-3">정보</h2>
       <TextField label="제목" placeholder="영상을 알아볼 이름" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
       <TextField
         label="훈련한 날"
@@ -154,6 +182,7 @@ function AddForm() {
         />
       ) : null}
       <TextArea label="메모 (선택)" placeholder="볼 구간이나 참고할 점" maxLength={200} value={memo} onChange={(e) => setMemo(e.target.value)} />
+      </section>
       {add.error ? <ErrorState error={add.error} /> : null}
     </TaskPage>
   );

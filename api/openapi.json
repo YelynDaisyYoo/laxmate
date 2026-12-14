@@ -2684,6 +2684,17 @@
       },
       "PlaylistItemOut": {
         "properties": {
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
           "position": {
             "title": "Position",
             "type": "integer"
@@ -3076,6 +3087,17 @@
       },
       "ResolveOut": {
         "properties": {
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
           "embed_url": {
             "title": "Embed Url",
             "type": "string"
@@ -4786,6 +4808,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
           "embed_url": {
             "title": "Embed Url",
             "type": "string"
@@ -5090,6 +5123,17 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
           },
           "embed_url": {
             "title": "Embed Url",

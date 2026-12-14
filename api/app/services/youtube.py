@@ -17,6 +17,8 @@ HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com",
 
 OEMBED_URL = "https://www.youtube.com/oembed"
 PLAYLIST_ITEMS_URL = "https://www.googleapis.com/youtube/v3/playlistItems"
+VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos"
+ISO_DURATION = re.compile(r"^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$")
 THUMB_PREFIXES = (
     "https://i.ytimg.com/",
     "https://i1.ytimg.com/",
@@ -58,6 +60,7 @@ class VideoInfo:
     title: str
     thumbnail_url: str | None
     item_count: int | None = None
+    duration_seconds: int | None = None
 
 
 def _parse_time(raw: str | None) -> int | None:
@@ -122,13 +125,43 @@ def resolve(ref: YouTubeRef, get_json: GetJson, api_key: str = "") -> VideoInfo:
     if not (isinstance(thumb, str) and thumb.startswith(THUMB_PREFIXES)):
         thumb = None
     count = None
+    seconds = None
     if ref.kind == "playlist" and api_key:
         try:
             items = playlist_items(ref.youtube_id, get_json, api_key, limit=1)
             count = items.total
         except ExternalServiceError:
             count = None
-    return VideoInfo(ref, title, thumb, count)
+    elif api_key:
+        try:
+            seconds = durations([ref.youtube_id], get_json, api_key).get(ref.youtube_id)
+        except ExternalServiceError:
+            seconds = None
+    return VideoInfo(ref, title, thumb, count, seconds)
+
+
+def parse_duration(raw: str) -> int | None:
+    """ISO 8601 durations as YouTube writes them ("PT6M40S", "PT1H2M", "P1DT2H") → seconds."""
+    m = ISO_DURATION.match(raw or "")
+    if not m or not any(m.groups()):
+        return None
+    d, h, mi, s = (int(x) if x else 0 for x in m.groups())
+    return d * 86400 + h * 3600 + mi * 60 + s
+
+
+def durations(video_ids: list[str], get_json: GetJson, api_key: str) -> dict[str, int]:
+    """Lengths of up to 50 videos in one Data API call (videos.list, contentDetails)."""
+    ids = [v for v in video_ids if VIDEO_ID.match(v)][:50]
+    if not ids or not api_key:
+        return {}
+    data = get_json(VIDEOS_URL, {"part": "contentDetails", "id": ",".join(ids), "key": api_key}, {})
+    out: dict[str, int] = {}
+    for raw in data.get("items", []):
+        vid = raw.get("id")
+        sec = parse_duration(str((raw.get("contentDetails") or {}).get("duration") or ""))
+        if isinstance(vid, str) and sec is not None:
+            out[vid] = sec
+    return out
 
 
 @dataclass(frozen=True)
@@ -137,6 +170,7 @@ class PlaylistItem:
     title: str
     position: int
     thumbnail_url: str | None
+    duration_seconds: int | None = None
 
 
 @dataclass(frozen=True)

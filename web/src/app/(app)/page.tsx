@@ -1,6 +1,6 @@
 "use client";
 
-import { CloudUpload, Play } from "lucide-react";
+import { CheckCircle2, ChevronRight, Circle, CloudUpload, Play } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
@@ -9,6 +9,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, Loading } from "@/components/ui/states";
 import type { Schedule, Session } from "@/lib/api/types";
 import { addDays, dayKey, dayNumber, relativeWhen, startOfDay, time, weekday } from "@/lib/dates";
+import { useLog, useLogs } from "@/lib/logs";
 import { useMyProfile } from "@/lib/me";
 import { useOutbox } from "@/lib/outbox";
 import { RSVP_LABEL, TYPE_LABEL, useSchedules, useSetRsvp } from "@/lib/schedules";
@@ -139,6 +140,54 @@ function NextEvent({ s }: { s: Schedule }) {
   );
 }
 
+/** The last training log's drills, done ones first: a quick "what did we do last time". */
+function RecentDrills() {
+  const logs = useLogs();
+  const latest = logs.data?.[0] ?? null;
+  const log = useLog(latest?.id ?? null);
+  if (logs.isPending || (latest && log.isPending)) return null;
+  const drills = [...(log.data?.drills ?? [])].sort((a, b) => Number(b.completed) - Number(a.completed)).slice(0, 3);
+  return (
+    <section aria-labelledby="recent-drills" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="recent-drills" className="text-[16px] leading-6 font-bold">
+          최근에 한 드릴
+        </h2>
+        {latest ? (
+          <Link href={`/records/log?id=${latest.id}` as Route} className="-my-2 flex h-10 items-center text-caption text-muted-foreground underline-offset-2 hover:underline">
+            {shortDate(latest.started_at)} 훈련
+          </Link>
+        ) : null}
+      </div>
+      {drills.length ? (
+        <ul className="-mx-2 flex flex-col">
+          {drills.map((d) => (
+            <li key={d.drill_id}>
+              <Link href={`/drills/view?id=${d.drill_id}` as Route} className="flex min-h-11 items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted">
+                {d.completed ? (
+                  <CheckCircle2 aria-label="완료" className="size-5 shrink-0 text-primary" />
+                ) : (
+                  <Circle aria-label="건너뜀" className="size-5 shrink-0 text-muted-foreground" />
+                )}
+                <span className="min-w-0 flex-1 truncate text-[15px] leading-[22px] font-medium">{d.drill_name}</span>
+                <span className="shrink-0 text-caption text-muted-foreground">{PHASE_LABEL[d.phase]}</span>
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-body-sm text-muted-foreground">훈련을 끝내고 기록하면 한 드릴이 여기 보여요.</p>
+      )}
+    </section>
+  );
+}
+
+function shortDate(iso: string) {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
 export default function HomePage() {
   const me = useMyProfile();
   const scope = useTeamScope(me.data?.teams);
@@ -199,6 +248,7 @@ export default function HomePage() {
         )}
         <div className="flex flex-col gap-3">
           {next ? <NextEvent s={next} /> : null}
+          <RecentDrills />
           <InstallCard />
         </div>
       </div>

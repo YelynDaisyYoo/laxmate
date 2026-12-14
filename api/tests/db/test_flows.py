@@ -267,6 +267,7 @@ def test_video_flow(api):
     # teammate sees it, with playlist items; outsider does not
     one = api.get(f"/videos/{v['id']}", headers=auth("mina")).json()
     assert one["items"][0]["video_id"] == VID
+    assert one["items"][0]["duration_seconds"] == 400
     assert api.get(f"/videos/{v['id']}", headers=auth("outsider")).status_code == 404
     # private video hidden from teammates
     api.post(
