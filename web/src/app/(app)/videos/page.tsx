@@ -52,7 +52,7 @@ export default function Page() {
             aria-pressed={filter === k}
             onClick={() => setFilter(k)}
             className={
-              "h-9 shrink-0 rounded-full border px-3.5 text-[13px] " +
+              "h-10 shrink-0 rounded-full border px-3.5 text-[13px] " +
               (filter === k ? "border-primary bg-primary font-bold text-primary-foreground" : "border-input bg-card font-semibold")
             }
           >

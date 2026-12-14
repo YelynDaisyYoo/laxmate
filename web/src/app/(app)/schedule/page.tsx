@@ -142,6 +142,7 @@ function MonthView({ items, today, month, setMonth }: { items: Schedule[]; today
                       type="button"
                       onClick={() => setSelected(s.id)}
                       aria-pressed={sel?.id === s.id}
+                      data-small-ok // a month-grid chip on desktop: clicked with a mouse
                       className={
                         "truncate rounded-sm px-1.5 py-0.5 text-left text-[11px] leading-[14px] font-semibold " +
                         (sel?.id === s.id

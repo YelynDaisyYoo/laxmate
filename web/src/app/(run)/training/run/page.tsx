@@ -220,7 +220,7 @@ function Running({ run }: { run: Run }) {
             오프라인 · 연결되면 자동 저장
           </span>
         )}
-        <button type="button" onClick={() => setConfirmEnd(true)} className="flex h-9 items-center gap-1 rounded-md px-2 font-semibold hover:bg-muted">
+        <button type="button" onClick={() => setConfirmEnd(true)} className="flex h-11 items-center gap-1 rounded-md px-2 font-semibold hover:bg-muted">
           <X aria-hidden className="size-4" />
           끝내기
         </button>

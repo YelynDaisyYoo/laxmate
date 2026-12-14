@@ -151,7 +151,7 @@ export default function Page() {
                 aria-pressed={on}
                 onClick={() => setF({ ...f, area: a })}
                 className={
-                  "h-9 shrink-0 rounded-full border px-3.5 text-[13px] leading-5 " +
+                  "h-10 shrink-0 rounded-full border px-3.5 text-[13px] leading-5 " +
                   (on ? "border-primary bg-primary font-bold text-primary-foreground" : "border-input bg-card font-semibold")
                 }
               >

@@ -100,7 +100,7 @@ export function PlacePicker({ teamId, onPick, onClose }: { teamId: string | null
             }}
             className="min-w-0 flex-1 bg-transparent text-body outline-none"
           />
-          <Button variant="outline" className="h-9 px-2.5 text-[13px]" onClick={paste}>
+          <Button variant="outline" className="h-10 px-2.5 text-[13px]" onClick={paste}>
             <ClipboardPaste aria-hidden className="size-4" />
             붙여넣기
           </Button>
