@@ -6,6 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { DrillDiagram } from "@/components/drills/drill-diagram";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { ErrorState, Loading } from "@/components/ui/states";
@@ -89,6 +90,7 @@ function toRunDrills(s: Session, details: Map<string, DrillDetail>): RunDrill[] 
       minutes: i.minutes,
       meta: d ? [players(d), SPACE_LABEL[d.space_required], d.requires_goalie ? "골리 필요" : null].filter(Boolean).join(" · ") : "",
       steps: d?.steps ?? [],
+      diagram: d?.animation ?? null,
       coaching_points: d?.coaching_points ?? [],
       note: i.coaching_point,
     };
@@ -268,6 +270,7 @@ function Running({ run }: { run: Run }) {
           <p className="text-body-sm text-muted-foreground">{[`${d.minutes}분`, d.meta].filter(Boolean).join(" · ")}</p>
         </div>
         {d.note ? <p className="rounded-md bg-secondary px-3 py-2 text-body-sm">“{d.note}”</p> : null}
+        {d.diagram ? <DrillDiagram key={`${run.index}`} diagram={d.diagram} steps={d.steps} /> : null}
         {d.steps.length ? (
           <ol className="flex flex-col gap-2">
             {d.steps.map((s, n) => (
