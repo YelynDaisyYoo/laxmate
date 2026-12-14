@@ -9,7 +9,10 @@ import { ErrorState, Loading } from "@/components/ui/states";
 import type { Area, Stats } from "@/lib/api/types";
 import { AREA_LABEL } from "@/lib/drills";
 import { minutesText, useStats } from "@/lib/logs";
+import { useMyProfile } from "@/lib/me";
 import { useOutbox } from "@/lib/outbox";
+import { useTeamScope } from "@/lib/team-scope";
+import { TeamReport } from "@/components/records/team-report";
 
 type Period = "week" | "month" | "all";
 const PERIOD_TITLE: Record<Period, string> = { week: "이번 주 훈련", month: "이번 달 훈련", all: "지금까지 훈련" };
@@ -96,6 +99,35 @@ function Mental({ s }: { s: Stats }) {
 }
 
 export default function Page() {
+  const me = useMyProfile();
+  const scope = useTeamScope(me.data?.teams);
+  const admin = scope.current?.role === "admin" ? scope.current : null;
+  const [view, setView] = useState<"me" | "team">("me");
+  if (admin && view === "team")
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader title={`${admin.name} 리포트`} overline="운영진만 볼 수 있어요 · 최근 4주" right={<ViewToggle value={view} onChange={setView} />} />
+        <TeamReport teamId={admin.team_id} />
+      </div>
+    );
+  return <Mine switcher={admin ? <ViewToggle value={view} onChange={setView} /> : null} />;
+}
+
+function ViewToggle({ value, onChange }: { value: "me" | "team"; onChange: (v: "me" | "team") => void }) {
+  return (
+    <MiniToggle<"me" | "team">
+      label="보기"
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: "me", label: "내 기록" },
+        { value: "team", label: "팀 리포트" },
+      ]}
+    />
+  );
+}
+
+function Mine({ switcher }: { switcher: React.ReactNode }) {
   const [period, setPeriod] = useState<Period>("week");
   const stats = useStats(period);
   const outbox = useOutbox();
@@ -106,6 +138,7 @@ export default function Page() {
 
   return (
     <div className="flex flex-col gap-4">
+      {switcher ? <div className="flex justify-end">{switcher}</div> : null}
       <PageHeader
         title="기록"
         overline="개인"

@@ -5,11 +5,15 @@ import type { Video } from "@/lib/api/types";
 import { eventWhen } from "@/lib/dates";
 import { videoLength } from "@/lib/logs";
 
-export function VideoRow({ v }: { v: Video }) {
+/** One video. `flat`: a row inside a month card (no border of its own). */
+export function VideoRow({ v, flat = false }: { v: Video; flat?: boolean }) {
   return (
     <Link
       href={`/videos/view?id=${v.id}` as Route}
-      className="flex min-w-0 gap-3 rounded-md border border-border bg-card p-2 shadow-card focus-visible:outline-2 focus-visible:outline-ring"
+      className={
+        "flex min-w-0 gap-3 focus-visible:outline-2 focus-visible:outline-ring " +
+        (flat ? "rounded-sm py-3" : "rounded-md border border-border bg-card p-2 shadow-card")
+      }
     >
       <span aria-hidden className="relative h-[68px] w-[120px] shrink-0 overflow-hidden rounded-sm bg-muted">
         {v.thumbnail_url ? (

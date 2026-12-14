@@ -50,6 +50,7 @@ def test_log_is_stored_once_and_private(api):
     assert log["session_title"] == "기록용 훈련"
     assert len(log["drills"]) == len(s["items"]) and log["drills"][0]["drill_name"]
     assert log["is_completed"] is False and log["attendance"] is None
+    assert log["team_notes"] is None
     again = api.post("/logs", json=body, headers=auth("yerin"))
     assert again.status_code == 201 and again.json()["id"] == log["id"]
     listed = api.get("/logs", headers=auth("yerin")).json()
@@ -95,6 +96,9 @@ def test_team_record_counts_attendance(api):
         api.put(f"/schedules/{sch['id']}/rsvp", json={"status": "going"}, headers=auth(who))
     log = api.post("/logs", json=_log_body(s, schedule_id=sch["id"]), headers=auth("jisu")).json()
     assert log["team_name"] == team["name"] and log["attendance"] == 2
+    notes = log["team_notes"]
+    assert notes[0] == "팀원 2명 중 2명이 참석한다고 응답했어요."
+    assert notes[1].startswith(f"계획한 드릴 {len(s['items'])}개 중 {len(s['items'])}개를")
 
 
 def test_scores_and_rule_feedback(api):

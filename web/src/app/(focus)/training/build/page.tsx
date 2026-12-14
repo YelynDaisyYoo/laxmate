@@ -14,7 +14,8 @@ import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { ApiError } from "@/lib/api/client";
-import type { DrillCard } from "@/lib/api/types";
+import type { Area, Conditions, DrillCard } from "@/lib/api/types";
+import { Segmented } from "@/components/ui/segmented";
 import { AREA_LABEL, CONTACT_LABEL, players, shortName, SPACE_LABEL } from "@/lib/drills";
 import { useDrills } from "@/lib/drills";
 import { PHASE_LABEL, type Phase, useAlternatives, useDeleteSession, useGenerate, usePatchSession, useRebuild, useSaveSession, useSession } from "@/lib/sessions";
@@ -341,6 +342,103 @@ function Reorder({
   );
 }
 
+const FOCUS_AREAS: Area[] = ["fundamentals", "offense", "defense", "clear", "ride", "goalie", "game", "agility", "draw_faceoff"];
+const CONTACT_MAX = { men: "full", women: "limited", mixed: "none" } as const;
+const CONTACT_RANK = { none: 0, limited: 1, full: 2 } as const;
+
+/** PC only: change the conditions right here and rebuild, without going back to the form. */
+function ConditionsPanel({
+  c,
+  team,
+  onChange,
+  onRebuild,
+  busy,
+  rebuilding,
+  anyLocked,
+}: {
+  c: Conditions;
+  team: boolean;
+  onChange: (c: Conditions) => void;
+  onRebuild: () => void;
+  busy: boolean;
+  rebuilding: boolean;
+  anyLocked: boolean;
+}) {
+  const set = (p: Partial<Conditions>) => onChange({ ...c, ...p });
+  const num = (label: string, value: number, min: number, max: number, apply: (n: number) => void, unit: string) => (
+    <label className="flex flex-col gap-1 text-label">
+      {label}
+      <span className="flex h-10 items-center rounded-md border border-input bg-card pr-3">
+        <input
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={max}
+          value={value}
+          onChange={(e) => {
+            const n = Number(e.target.value);
+            if (Number.isFinite(n)) apply(Math.min(max, Math.max(min, Math.round(n))));
+          }}
+          className="h-full w-full min-w-0 rounded-md bg-transparent px-3 text-body font-normal tabular outline-none"
+        />
+        <span className="text-body-sm font-normal text-muted-foreground">{unit}</span>
+      </span>
+    </label>
+  );
+  const ruleMax = CONTACT_MAX[c.gender_mode];
+  const focus = c.focus_areas ?? [];
+  const toggle = (a: Area) => set({ focus_areas: focus.includes(a) ? focus.filter((x) => x !== a) : focus.length >= 2 ? [focus[1]!, a] : [...focus, a] });
+  return (
+    <section aria-label="조건" className="hidden flex-col gap-3 border-t border-border pt-3 lg:flex">
+      <h2 className="text-[15px] font-bold">조건</h2>
+      <div className="grid grid-cols-2 gap-2">
+        {num("인원", c.player_count, team ? 2 : 1, 30, (n) => set({ player_count: n, session_type: team || n > 1 ? "team" : "individual" }), "명")}
+        {num("시간", c.total_minutes, 15, 180, (n) => set({ total_minutes: n }), "분")}
+        {num("골대", c.goals_available, 0, 10, (n) => set({ goals_available: n }), "개")}
+        {num("공", c.balls_available, 0, 200, (n) => set({ balls_available: n }), "개")}
+      </div>
+      <label className="flex min-h-10 items-center gap-2 text-body-sm">
+        <input type="checkbox" checked={c.has_goalie} onChange={(e) => set({ has_goalie: e.target.checked })} className="size-5 accent-[var(--primary)]" />
+        골리 있음
+      </label>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-label">집중 영역</span>
+        <div role="group" aria-label="집중 영역" className="flex flex-wrap gap-1.5">
+          {FOCUS_AREAS.map((a) => {
+            const on = focus.includes(a);
+            return (
+              <button
+                key={a}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggle(a)}
+                className={"h-10 rounded-full border px-3 text-[13px] " + (on ? "border-primary bg-primary font-bold text-primary-foreground" : "border-input bg-card font-semibold")}
+              >
+                {AREA_LABEL[a]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <Segmented
+        label="접촉 수준"
+        value={CONTACT_RANK[c.max_contact ?? "limited"] > CONTACT_RANK[ruleMax] ? ruleMax : (c.max_contact ?? "limited")}
+        onChange={(v) => set({ max_contact: v })}
+        options={(["none", "limited", "full"] as const)
+          .filter((x) => CONTACT_RANK[x] <= CONTACT_RANK[ruleMax])
+          .map((x) => ({ value: x, label: { none: "낮음", limited: "중간", full: "높음" }[x] }))}
+      />
+      <label className="flex min-h-10 items-center gap-2 text-body-sm">
+        <input type="checkbox" checked={!!c.include_weak_hand} onChange={(e) => set({ include_weak_hand: e.target.checked })} className="size-5 accent-[var(--primary)]" />
+        약한 손({c.dominant_hand === "left" ? "오른손" : "왼손"}) 드릴 포함
+      </label>
+      <Button variant="outline" onClick={onRebuild} busy={rebuilding} disabled={busy}>
+        {anyLocked ? "확정한 드릴 빼고 다시 만들기" : "이 조건으로 다시 만들기"}
+      </Button>
+    </section>
+  );
+}
+
 function Builder({ draft, canEdit, savedId, isTemplate }: { draft: Draft; canEdit: boolean; savedId: string | null; isTemplate?: boolean }) {
   const router = useRouter();
   const { update } = useDraft();
@@ -477,6 +575,7 @@ function Builder({ draft, canEdit, savedId, isTemplate }: { draft: Draft; canEdi
             <span aria-hidden className={"size-2.5 rounded-full " + PHASE_DOT[g.phase]} />
             {PHASE_LABEL[g.phase]} · {totalMinutes(g.items)}분
           </h2>
+          <div className="flex flex-col gap-2.5 xl:grid xl:grid-cols-2">
           {g.items.map((i) => (
             <ItemCard
               key={i.key}
@@ -509,6 +608,7 @@ function Builder({ draft, canEdit, savedId, isTemplate }: { draft: Draft; canEdi
               {PHASE_LABEL[g.phase]}에 드릴 추가
             </button>
           ) : null}
+          </div>
         </section>
       ))}
       {folded.length ? (
@@ -644,6 +744,17 @@ function Builder({ draft, canEdit, savedId, isTemplate }: { draft: Draft; canEdi
               </svg>
               길게 눌러 순서 바꾸기
             </button>
+          ) : null}
+          {canEdit ? (
+            <ConditionsPanel
+              c={c}
+              team={!!draft.teamId}
+              onChange={(next) => update((d) => ({ ...d, conditions: next }))}
+              onRebuild={doRebuild}
+              busy={busy}
+              rebuilding={rebuild.isPending}
+              anyLocked={anyLocked}
+            />
           ) : null}
           {savedId && canEdit ? (
             <Switch

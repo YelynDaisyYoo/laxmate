@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call } from "./api/client";
-import type { Resolved, Video, VideoDetail, VideoIn } from "./api/types";
+import type { Resolved, Video, VideoDetail, VideoIn, VideoPatch } from "./api/types";
 
 export const videoKeys = {
   all: ["videos"] as const,
@@ -36,6 +36,14 @@ export function useAddVideo() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: VideoIn) => call<Video>(api.POST("/videos", { body })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: videoKeys.all }),
+  });
+}
+
+export function useUpdateVideo(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: VideoPatch) => call<Video>(api.PATCH("/videos/{video_id}", { params: { path: { video_id: id } }, body })),
     onSuccess: () => qc.invalidateQueries({ queryKey: videoKeys.all }),
   });
 }

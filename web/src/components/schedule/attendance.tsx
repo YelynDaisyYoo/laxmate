@@ -1,7 +1,7 @@
 import type { RsvpRow, Schedule } from "@/lib/api/types";
 
 /** "참석 현황 9 / 14" with a stacked bar: going (navy), not going (red), no answer (grey). */
-export function Attendance({ s, rows }: { s: Schedule; rows?: RsvpRow[] }) {
+export function Attendance({ s, rows, bare = false }: { s: Schedule; rows?: RsvpRow[]; bare?: boolean }) {
   const none = Math.max(0, s.member_count - s.going_count - s.maybe_count - s.not_going_count);
   const going = (rows ?? []).filter((r) => r.status === "going");
   const shown = going.slice(0, 7);
@@ -12,7 +12,7 @@ export function Attendance({ s, rows }: { s: Schedule; rows?: RsvpRow[] }) {
     [none, "bg-border"],
   ];
   return (
-    <section className="flex flex-col gap-2.5 rounded-lg border border-border bg-card p-4 shadow-card" aria-labelledby="attendance-title">
+    <section className={"flex flex-col gap-2.5 " + (bare ? "" : "rounded-lg border border-border bg-card p-4 shadow-card")} aria-labelledby="attendance-title">
       <div className="flex items-baseline justify-between">
         <h2 id="attendance-title" className="text-m-title-3">
           참석 현황

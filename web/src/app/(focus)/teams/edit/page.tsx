@@ -49,9 +49,10 @@ function LeaveAndDelete({ team, isAdmin }: { team: Team; isAdmin: boolean }) {
           <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
         </Link>
       ) : null}
-      <Button variant="outline" onClick={() => setLeaving(true)}>
-        팀 나가기
-      </Button>
+      <button type="button" onClick={() => setLeaving(true)} className="flex min-h-11 items-center justify-between gap-3 rounded-md border-t border-border pt-2 text-left">
+        <span className="text-[15px] leading-5 font-semibold">팀 나가기</span>
+        <ChevronRight aria-hidden className="size-5 text-muted-foreground" />
+      </button>
       <Sheet open={leaving} onClose={() => setLeaving(false)} title={`${team.name}에서 나갈까요?`}>
         <p className="text-body-sm text-muted-foreground">팀 일정과 팀 훈련을 더 볼 수 없어요. 개인 기록은 남아요. 다시 들어오려면 초대 코드가 필요해요.</p>
         <Button
@@ -201,10 +202,10 @@ function EditForm({ team }: { team: Team }) {
         showJersey={false}
         showErrors={showErrors}
         approvalNote={team.pending_count ? `승인 대기 ${team.pending_count}명` : undefined}
+        placeSlot={<HomePlace team={team} />}
       />
-      <HomePlace team={team} />
       {state.league !== team.league ? (
-        <p className="flex items-center gap-1.5 text-caption text-info">
+        <p className="flex items-center gap-1.5 rounded-md bg-warning-subtle px-3 py-2 text-caption text-warning">
           <Info aria-hidden className="size-4" />
           리그를 바꾸면 드릴의 접촉 규칙 표시가 바뀌어요
         </p>

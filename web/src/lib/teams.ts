@@ -2,13 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call } from "./api/client";
-import type { CreatedTeam, Invite, InvitePreview, Joined, Member, MemberPatch, Team, TeamIn, TeamPatch } from "./api/types";
+import type { CreatedTeam, Invite, InvitePreview, Joined, Member, MemberPatch, Team, TeamIn, TeamPatch, TeamReport } from "./api/types";
 import { meKey } from "./me";
 
 export const teamKeys = {
   team: (id: string) => ["team", id] as const,
   members: (id: string) => ["team", id, "members"] as const,
   invite: (id: string) => ["team", id, "invite"] as const,
+  report: (id: string) => ["team", id, "report"] as const,
 };
 
 const path = (team_id: string) => ({ params: { path: { team_id } } });
@@ -17,6 +18,15 @@ export function useTeam(id: string | null) {
   return useQuery({
     queryKey: teamKeys.team(id ?? ""),
     queryFn: () => call<Team>(api.GET("/teams/{team_id}", path(id!))),
+    enabled: !!id,
+  });
+}
+
+/** Admins only: last four weeks of the team (trainings, attendance, answers, mood, areas). */
+export function useTeamReport(id: string | null) {
+  return useQuery({
+    queryKey: teamKeys.report(id ?? ""),
+    queryFn: () => call<TeamReport>(api.GET("/teams/{team_id}/report", { params: { path: { team_id: id! }, query: { weeks: 4 } } })),
     enabled: !!id,
   });
 }

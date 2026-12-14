@@ -112,6 +112,7 @@ class LogOut(BaseModel):
     drills: list[LogDrillOut]
     # people who answered "참석" on the linked team schedule; null without one
     attendance: int | None
+    team_notes: list[str] | None = None  # "팀" tab: attendance, plan done, next team event
     feedback: FeedbackOut | None
 
 
@@ -199,7 +200,44 @@ def _read_log(conn: Any, log_id: UUID) -> dict[str, Any]:
     row["feedback"] = _feedback_row(
         conn.execute("select * from ai_feedbacks where log_id = %s", (log_id,)).fetchone()
     )
+    row["team_notes"] = _team_notes(conn, row) if row["team_id"] else None
     return row
+
+
+def _team_notes(conn: Any, log: dict[str, Any]) -> list[str]:
+    """The "팀" tab of the coach card: plain facts about the team side of this training
+    (attendance, how much of the plan got done, the next team event). No AI involved."""
+    notes: list[str] = []
+    members = conn.execute(
+        "select count(*) as n from team_roster where team_id = %s and status = 'active'",
+        (log["team_id"],),
+    ).fetchone()["n"]
+    if log["attendance"] is not None and members:
+        notes.append(f"팀원 {members}명 중 {log['attendance']}명이 참석한다고 응답했어요.")
+    drills = log["drills"]
+    if drills:
+        done = sum(1 for d in drills if d["completed"])
+        game = [d for d in drills if d["phase"] == "game"]
+        line = f"계획한 드릴 {len(drills)}개 중 {done}개를 함께 끝냈어요."
+        if game and all(d["completed"] for d in game):
+            line += " 게임 구간까지 모두 소화했어요."
+        notes.append(line)
+    nxt = conn.execute(
+        """select s.title, s.start_at,
+                  (select r.status from schedule_rsvps r
+                    where r.schedule_id = s.id and r.user_id = auth.uid()) as mine
+             from schedules s
+            where s.team_id = %s and s.start_at > now()
+            order by s.start_at limit 1""",
+        (log["team_id"],),
+    ).fetchone()
+    if nxt:
+        when = nxt["start_at"].astimezone(SEOUL)
+        line = f"다음 팀 일정은 {when.month}월 {when.day}일 {nxt['title']}이에요."
+        if nxt["mine"] is None:
+            line += " 아직 참석 여부를 알리지 않았어요."
+        notes.append(line)
+    return notes
 
 
 @router.post("/logs", status_code=status.HTTP_201_CREATED, response_model=LogOut)

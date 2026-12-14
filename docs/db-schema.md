@@ -17,6 +17,7 @@ Supabase Postgres. 마이그레이션은 `supabase/migrations/`에 순서대로 
 | `0012_logs_v2.sql` | 훈련 기록이 그때의 드릴·구간·시간을 직접 남김(훈련을 고쳐도 기록이 지워지지 않음), 기록에 팀·일정·진행 시간·오프라인 키 추가, 피드백은 기록당 하나(근거 기록 수, 규칙/LLM) |
 | `0013_levels_game_names_templates.sql` | 실력 4단계(입문 추가), 게임 구간, 진행 방법 단계 제목, 훈련 템플릿(`is_template`). 단계 제목 데이터는 `seed/drills_ko.sql`(운영 DB는 `drills_ko_part1~3.sql`) |
 | (데이터) `seed/drill_diagrams.sql` | 드릴 300개의 코트 그림(`drills.animation`). 기본 드릴 203개를 그리고 변형 97개는 기본 그림에 빈 첫 장면을 붙여 씀. `supabase/drills/build_diagrams.py`가 만들며 운영 DB는 `drill_diagrams_part1~3.sql` |
+| `0015_team_report_and_drill_review.sql` | 팀 리포트 함수(`team_report`, 운영진만), 서비스 관리자(`app_admins`)·드릴 검수(`review_drill`, `drill_reviews` 이력) |
 | `0014_video_durations.sql` | 영상 길이(`training_videos.duration_seconds`). 유튜브 Data API로 추가할 때 채우고, 예전 영상은 처음 열 때 채운다 |
 | `0008_places_kakao_ids.sql` | 장소를 카카오 규정에 맞게: 주소·좌표 열 삭제, `kakao_place_id`·`search_query`·팀이 적은 `name`만 저장 |
 
@@ -146,7 +147,7 @@ PGHOST=/tmp/pg PGPORT=5499 PGUSER=postgres ./supabase/tests/run_local.sh
 
 적용 전에 `docs/backup.md`의 '직접 백업'으로 운영 DB를 한 번 백업한다(무료 플랜이라 Supabase 자동 백업이 없음).
 
-아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004`, `0005`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, `0014`, 그다음 `supabase/seed/drills_v2_part1~4.sql`, `drills_ko_part1~3.sql`, `drill_diagrams_part1~3.sql`을 순서대로 실행한다.
-새 개발용 DB는 `0001`~`0014`와 `drills_v2` 파트 1~4, `drills_ko` 파트 1~3, `drill_diagrams` 파트 1~3만 실행하면 된다(v1 `seed.sql`의 53개가 `drills_v2.sql`에 같은 id로 들어 있음).
+아직 운영 DB에는 적용하지 않았다. Supabase 대시보드 → SQL Editor에서 `0004`, `0005`, `0006`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, `0014`, `0015`, 그다음 `supabase/seed/drills_v2_part1~4.sql`, `drills_ko_part1~3.sql`, `drill_diagrams_part1~3.sql`을 순서대로 실행한다.
+새 개발용 DB는 `0001`~`0015`와 `drills_v2` 파트 1~4, `drills_ko` 파트 1~3, `drill_diagrams` 파트 1~3만 실행하면 된다(v1 `seed.sql`의 53개가 `drills_v2.sql`에 같은 id로 들어 있음).
 서버 코드는 `0006` 이후의 `drills.base_drill_id`를 읽으므로, 운영 DB에 `0006`을 적용한 뒤에 main에 합친다.
 기존 데이터를 지우는 문장은 없다. 0008은 places의 주소·좌표 열을 지우는데, 운영 DB에는 places 테이블이 0004에서 처음 생기므로 지울 값이 없다.

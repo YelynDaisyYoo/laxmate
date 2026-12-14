@@ -266,6 +266,9 @@ def test_video_flow(api):
     )
     # teammate sees it, with playlist items; outsider does not
     one = api.get(f"/videos/{v['id']}", headers=auth("mina")).json()
+    assert v["can_edit"] is True and one["can_edit"] is False  # uploader yes, plain member no
+    admin_view = api.get(f"/videos/{v['id']}", headers=auth("yerin")).json()
+    assert admin_view["can_edit"] is True  # team admin
     assert one["items"][0]["video_id"] == VID
     assert one["items"][0]["duration_seconds"] == 400
     assert api.get(f"/videos/{v['id']}", headers=auth("outsider")).status_code == 404

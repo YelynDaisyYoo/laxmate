@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/admin/drills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Drills */
+        get: operations["admin_drills_admin_drills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/drills/{drill_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Drill */
+        post: operations["review_drill_admin_drills__drill_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Me */
+        get: operations["admin_me_admin_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/drills": {
         parameters: {
             query?: never;
@@ -659,6 +710,26 @@ export interface paths {
         patch: operations["update_member_teams__team_id__members__member_id__patch"];
         trace?: never;
     };
+    "/teams/{team_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Report
+         * @description Admins only: training count, attendance, RSVP answers, team mood and area minutes.
+         */
+        get: operations["team_report_teams__team_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/videos": {
         parameters: {
             query?: never;
@@ -727,6 +798,84 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdminDrill */
+        AdminDrill: {
+            /** Animation */
+            animation: {
+                [key: string]: unknown;
+            } | null;
+            /** Area */
+            area: string | null;
+            /** Base Drill Id */
+            base_drill_id: string | null;
+            /** Coaching Points */
+            coaching_points: string[];
+            /** Gender Scope */
+            gender_scope: string;
+            /** Hand */
+            hand: ("right" | "left") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Note */
+            last_note: string | null;
+            /** Level */
+            level: number | null;
+            /** Max Players */
+            max_players: number;
+            /** Min Players */
+            min_players: number;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Review Status
+             * @enum {string}
+             */
+            review_status: "draft" | "in_review" | "approved";
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewer Name */
+            reviewer_name: string | null;
+            /** Similar */
+            similar: components["schemas"]["Similar"][];
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "easy" | "standard" | "hard";
+            /** Variants */
+            variants: components["schemas"]["Variant"][];
+        };
+        /** AdminDrillsOut */
+        AdminDrillsOut: {
+            /** Drills */
+            drills: components["schemas"]["AdminDrill"][];
+            summary: components["schemas"]["AdminSummary"];
+        };
+        /** AdminMe */
+        AdminMe: {
+            /** Is Admin */
+            is_admin: boolean;
+        };
+        /** AdminSummary */
+        AdminSummary: {
+            /** Approved */
+            approved: number;
+            /** Draft */
+            draft: number;
+            /** In Review */
+            in_review: number;
+            /** Solo */
+            solo: number;
+            /** Target */
+            target: number;
+            /** Total */
+            total: number;
+        };
         /** AlternativesIn */
         AlternativesIn: {
             conditions: components["schemas"]["ConditionsIn"];
@@ -739,6 +888,13 @@ export interface components {
             index: number;
             /** Items */
             items: components["schemas"]["SavedItemIn"][];
+        };
+        /** AreaMinutes */
+        AreaMinutes: {
+            /** Area */
+            area: string;
+            /** Minutes */
+            minutes: number;
         };
         /** AreaShare */
         AreaShare: {
@@ -1345,6 +1501,8 @@ export interface components {
             team_id: string | null;
             /** Team Name */
             team_name: string | null;
+            /** Team Notes */
+            team_notes?: string[] | null;
             /** Tension */
             tension: number | null;
         };
@@ -1695,6 +1853,29 @@ export interface components {
             /** Seed */
             seed?: number | null;
         };
+        /** ReportEvent */
+        ReportEvent: {
+            /** Going */
+            going: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Not Going */
+            not_going: number;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Title */
+            title: string;
+            /** Type */
+            type: string;
+            /** Unanswered */
+            unanswered: number;
+        };
         /** ResolveOut */
         ResolveOut: {
             /** Duration Seconds */
@@ -1716,6 +1897,24 @@ export interface components {
             title: string;
             /** Youtube Id */
             youtube_id: string;
+        };
+        /** ReviewIn */
+        ReviewIn: {
+            /** Coaching Points */
+            coaching_points?: string[] | null;
+            /** Level */
+            level?: number | null;
+            /** Max Players */
+            max_players?: number | null;
+            /** Min Players */
+            min_players?: number | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "in_review" | "approved";
         };
         /** RsvpIn */
         RsvpIn: {
@@ -2045,6 +2244,16 @@ export interface components {
              */
             updated_at: string;
         };
+        /** Similar */
+        Similar: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** StatsOut */
         StatsOut: {
             /** Areas */
@@ -2184,6 +2393,33 @@ export interface components {
             /** Requires Approval */
             requires_approval?: boolean | null;
         };
+        /** TeamReportOut */
+        TeamReportOut: {
+            /** Areas */
+            areas: components["schemas"]["AreaMinutes"][];
+            /** Attendance Avg */
+            attendance_avg: number | null;
+            /** Attendance Rate */
+            attendance_rate: number | null;
+            /** Members */
+            members: number;
+            /** Mood */
+            mood: number | null;
+            /** Mood People */
+            mood_people: number;
+            /** Response Rate */
+            response_rate: number | null;
+            /** Schedules */
+            schedules: number;
+            /** Trainings */
+            trainings: number;
+            /** Trainings Prev */
+            trainings_prev: number;
+            /** Upcoming */
+            upcoming: components["schemas"]["ReportEvent"][];
+            /** Weeks */
+            weeks: number;
+        };
         /** TechnicalOut */
         TechnicalOut: {
             /** Improvements */
@@ -2230,8 +2466,23 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** Variant */
+        Variant: {
+            /** Hand */
+            hand: ("right" | "left") | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "easy" | "standard" | "hard";
+        };
         /** VideoDetail */
         VideoDetail: {
+            /**
+             * Can Edit
+             * @default false
+             */
+            can_edit: boolean;
             /**
              * Created At
              * Format: date-time
@@ -2326,6 +2577,11 @@ export interface components {
         /** VideoOut */
         VideoOut: {
             /**
+             * Can Edit
+             * @default false
+             */
+            can_edit: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -2410,6 +2666,79 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    admin_drills_admin_drills_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDrillsOut"];
+                };
+            };
+        };
+    };
+    review_drill_admin_drills__drill_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                drill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_me_admin_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMe"];
+                };
+            };
+        };
+    };
     list_drills_drills_get: {
         parameters: {
             query?: never;
@@ -3962,6 +4291,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_report_teams__team_id__report_get: {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamReportOut"];
                 };
             };
             /** @description Validation Error */

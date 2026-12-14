@@ -64,6 +64,7 @@ SCREENS = [
     ("/videos/add", True),
     (f"/videos/view?id={IDS['v1']}", True),
     ("/settings", True),
+    ("/admin/drills", True),
     ("/teams/new", True),
     (f"/teams/manage?id={IDS['team']}", True),
     (f"/teams/edit?id={IDS['team']}", True),
