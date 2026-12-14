@@ -4,7 +4,8 @@ import { Bookmark, ChevronRight, ExternalLink, Plus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
+import { DrillDiagram } from "@/components/drills/drill-diagram";
 import { Button } from "@/components/ui/button";
 import { TaskPage } from "@/components/ui/page";
 import { ErrorState, Loading } from "@/components/ui/states";
@@ -93,6 +94,7 @@ function Detail({ d, from }: { d: DrillDetail; from: string | null }) {
   const { draft, update } = useDraft();
   const back: Route = from === "build" ? (draft?.sessionId ? (`/training/build?id=${draft.sessionId}` as Route) : "/training/build") : "/drills";
   const inDraft = !!draft?.items.some((i) => i.drill_id === d.id);
+  const [shown, setShown] = useState<number | null>(null);
 
   const facts: [string, string][] = [
     ["인원", players(d)],
@@ -167,6 +169,7 @@ function Detail({ d, from }: { d: DrillDetail; from: string | null }) {
               </span>
             ))}
         </div>
+        {d.animation ? <DrillDiagram key={d.id} diagram={d.animation} steps={d.steps} onStepChange={setShown} /> : null}
         <Variants d={d} from={from} />
       </section>
 
@@ -190,7 +193,13 @@ function Detail({ d, from }: { d: DrillDetail; from: string | null }) {
           <ol className="flex flex-col gap-2">
             {d.steps.map((s, n) => (
               <li key={n} className="flex gap-3">
-                <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary font-display text-[13px] font-bold text-primary-foreground">
+                <span
+                  aria-hidden
+                  className={
+                    "flex size-6 shrink-0 items-center justify-center rounded-full font-display text-[13px] font-bold " +
+                    (d.animation && (shown ?? 0) === n ? "bg-highlight text-highlight-foreground" : "bg-primary text-primary-foreground")
+                  }
+                >
                   {n + 1}
                 </span>
                 <span className="text-body">

@@ -629,6 +629,18 @@ def test_drill_detail_family_links_and_themes(api):
     assert api.get(f"/drills/{uuid.uuid4()}", headers=auth("yerin")).status_code == 404
 
 
+def test_drill_diagrams_reach_every_version(api):
+    rows = api.get("/drills", headers=auth("yerin")).json()
+    base = next(r for r in rows if r["name"] == "Wall Ball Routine" and r["base_drill_id"] is None)
+    family = [r for r in rows if r["id"] == base["id"] or r["base_drill_id"] == base["id"]]
+    assert len(family) >= 2
+    for r in family:
+        d = api.get(f"/drills/{r['id']}", headers=auth("yerin")).json()
+        anim = d["animation"]
+        assert anim["v"] == 1 and anim["court"] == "wall"
+        assert len(anim["steps"]) == len(d["steps"])
+
+
 def test_save_and_unsave_drill_is_private(api):
     rows = api.get("/drills", headers=auth("mina")).json()
     target = rows[5]["id"]

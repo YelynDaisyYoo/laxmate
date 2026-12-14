@@ -15,6 +15,8 @@ export type RunDrill = {
   minutes: number;
   meta: string;
   steps: { title: string | null; text: string }[];
+  /** court diagram (drills.animation); missing in runs saved before diagrams existed */
+  diagram?: unknown;
   coaching_points: string[];
   /** the coach's note for this slot in the session */
   note: string | null;

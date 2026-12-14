@@ -10,4 +10,5 @@ $P -d laxmate_test -f "$here/local_stub.sql"
 for f in "$here"/../migrations/*.sql; do $P -d laxmate_test -f "$f"; done
 $P -d laxmate_test -f "$here/../seed/drills_v2.sql"
 $P -d laxmate_test -f "$here/../seed/drills_ko.sql"
+$P -d laxmate_test -f "$here/../seed/drill_diagrams.sql"
 psql -d laxmate_test -f "$here/v2_checks.sql"
