@@ -637,7 +637,7 @@ function Builder({ draft, canEdit, savedId, isTemplate }: { draft: Draft; canEdi
             <button
               type="button"
               onClick={() => setReorder({ before: draft.items, selected: null })}
-              className="flex min-h-8 items-center gap-1.5 self-start text-[13px] leading-[18px] text-muted-foreground"
+              className="-my-1.5 flex min-h-11 items-center gap-1.5 self-start text-[13px] leading-[18px] text-muted-foreground"
             >
               <svg width="10" height="14" viewBox="0 0 14 20" aria-hidden className="fill-input">
                 {[4, 10, 16].flatMap((y) => [4, 10].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.6" />))}

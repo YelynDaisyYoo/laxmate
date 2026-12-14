@@ -27,6 +27,61 @@ function SettingsLink({ active }: { active: boolean }) {
   );
 }
 
+/** Desktop left sidebar (logo, scope, menu, 내 정보). Task screens show it too on desktop. */
+export function Sidebar() {
+  const pathname = usePathname();
+  const me = useMyProfile();
+  const scope = useTeamScope(me.data?.teams);
+  return (
+    <aside
+        aria-label="사이드바"
+        className="sticky top-0 hidden h-dvh w-[var(--sidebar-width)] shrink-0 flex-col gap-6 border-r border-border bg-card p-5 lg:flex"
+      >
+        <Link href="/" aria-label="LaxMate 홈" className="rounded-sm">
+          <Logo className="h-7" />
+        </Link>
+        <ScopeSelect
+          teams={scope.teams}
+          current={scope.current}
+          onChoose={scope.choose}
+        />
+        <nav aria-label="주요 메뉴" className="flex flex-col gap-1">
+          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+            const on = isActive(pathname, href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={on ? "page" : undefined}
+                className={
+                  "flex h-11 items-center gap-3 rounded-md px-3 text-[15px] leading-5 " +
+                  (on
+                    ? "bg-secondary font-bold text-foreground"
+                    : "font-semibold text-muted-foreground hover:bg-muted")
+                }
+              >
+                <Icon aria-hidden className="size-5" />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+        <Link
+          href="/settings"
+          aria-current={pathname.startsWith("/settings") ? "page" : undefined}
+          className={
+            "mt-auto flex h-11 items-center gap-3 rounded-md px-3 text-[15px] leading-5 " +
+            (pathname.startsWith("/settings")
+              ? "bg-secondary font-bold"
+              : "font-semibold text-muted-foreground hover:bg-muted")
+          }
+        >
+          <UserRound aria-hidden className="size-5" />내 정보
+        </Link>
+      </aside>
+  );
+}
+
 /** Mobile: header + bottom tab bar (64px). Desktop (lg): left sidebar (248px) + content up to 1120px. */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -37,52 +92,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <HeaderSlotContext.Provider value={slotValue}>
       <div className="min-h-dvh bg-background text-foreground lg:flex">
-        <aside
-          aria-label="사이드바"
-          className="sticky top-0 hidden h-dvh w-[var(--sidebar-width)] shrink-0 flex-col gap-6 border-r border-border bg-card p-5 lg:flex"
-        >
-          <Link href="/" aria-label="LaxMate 홈" className="rounded-sm">
-            <Logo className="h-7" />
-          </Link>
-          <ScopeSelect
-            teams={scope.teams}
-            current={scope.current}
-            onChoose={scope.choose}
-          />
-          <nav aria-label="주요 메뉴" className="flex flex-col gap-1">
-            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-              const on = isActive(pathname, href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={on ? "page" : undefined}
-                  className={
-                    "flex h-11 items-center gap-3 rounded-md px-3 text-[15px] leading-5 " +
-                    (on
-                      ? "bg-secondary font-bold text-foreground"
-                      : "font-semibold text-muted-foreground hover:bg-muted")
-                  }
-                >
-                  <Icon aria-hidden className="size-5" />
-                  {label}
-                </Link>
-              );
-            })}
-          </nav>
-          <Link
-            href="/settings"
-            aria-current={pathname.startsWith("/settings") ? "page" : undefined}
-            className={
-              "mt-auto flex h-11 items-center gap-3 rounded-md px-3 text-[15px] leading-5 " +
-              (pathname.startsWith("/settings")
-                ? "bg-secondary font-bold"
-                : "font-semibold text-muted-foreground hover:bg-muted")
-            }
-          >
-            <UserRound aria-hidden className="size-5" />내 정보
-          </Link>
-        </aside>
+        <Sidebar />
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header

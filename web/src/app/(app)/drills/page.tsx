@@ -17,7 +17,7 @@ function DrillRow({ d }: { d: DrillCard }) {
   const toggle = useToggleSaved();
   const name = shortName(d.name);
   return (
-    <div className="flex min-w-0 items-center gap-1 bg-card py-1 pr-1 pl-3 lg:rounded-lg lg:border lg:border-border lg:shadow-card">
+    <div className="flex min-w-0 items-center gap-1 bg-card py-1 pr-2 pl-4 lg:rounded-lg lg:border lg:border-border lg:shadow-card">
       <Link href={`/drills/view?id=${d.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md py-2 focus-visible:outline-2 focus-visible:outline-ring">
         <DiagramThumb diagram={d.thumb} className="h-11 w-16 shrink-0" />
         <span className="min-w-0 flex-1">
