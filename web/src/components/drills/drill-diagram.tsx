@@ -252,7 +252,19 @@ function CourtLines({ court }: { court: Diagram["court"] }) {
       ) : null}
       {goals(court).map((g, i) => {
         const [x, y] = px(g);
-        return <circle key={i} cx={x} cy={y} r={24} {...line} />;
+        // The goal sits in the middle of the crease: the mouth faces the field, the net's point
+        // faces the end line (down on a half court, outwards on a full court).
+        const out: Pt = court === "half" ? [0, 1] : g[0] < 50 ? [-1, 0] : [1, 0];
+        const side: Pt = [-out[1], out[0]];
+        const mouth = 7.5;
+        const depth = 11;
+        const goal = `M${x + side[0] * mouth} ${y + side[1] * mouth} L${x - side[0] * mouth} ${y - side[1] * mouth} L${x + out[0] * depth} ${y + out[1] * depth} z`;
+        return (
+          <g key={i}>
+            <circle cx={x} cy={y} r={24} {...line} />
+            <path d={goal} fill={C.white} stroke={C.navy} strokeWidth={1.5} strokeLinejoin="round" />
+          </g>
+        );
       })}
     </g>
   );
