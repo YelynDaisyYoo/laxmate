@@ -54,6 +54,19 @@ export function nearestGoal(court: Court, from: Pt): Pt | null {
 
 const dist = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+export type LineKind = "run" | "dodge" | "pass" | "shot";
+
+/** Which kinds of line a diagram uses, for its legend. */
+export function lineKinds(d: Diagram): LineKind[] {
+  const used = new Set<LineKind>();
+  for (const s of d.steps) {
+    for (const m of s.moves ?? []) used.add(m.kind === "dodge" ? "dodge" : "run");
+    if (s.passes?.length) used.add("pass");
+    if (s.shot) used.add("shot");
+  }
+  return (["run", "dodge", "pass", "shot"] as const).filter((k) => used.has(k));
+}
+
 export function isDiagram(v: unknown): v is Diagram {
   if (!v || typeof v !== "object") return false;
   const d = v as Partial<Diagram>;
@@ -127,14 +140,19 @@ export function frames(d: Diagram): Frame[] {
 export function pathFor(from: Pt, to: Pt, via?: Pt, zigzag = false): string {
   const [a, b] = [px(from), px(to)];
   if (zigzag) {
-    const n = 6;
-    const dx = (b[0] - a[0]) / n;
-    const dy = (b[1] - a[1]) / n;
-    const len = Math.hypot(dx, dy) || 1;
-    const [nx, ny] = [(-dy / len) * 5, (dx / len) * 5];
-    const pts = [a];
-    for (let i = 1; i < n; i++) pts.push([a[0] + dx * i + (i % 2 ? nx : -nx), a[1] + dy * i + (i % 2 ? ny : -ny)]);
-    pts.push(b);
+    // Even, tight zigs over most of the way, then a short straight tail so the arrowhead points
+    // at the target. Short dodges get the same zig size as long ones.
+    const total = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const [ux, uy] = [(b[0] - a[0]) / total, (b[1] - a[1]) / total];
+    const zigLen = Math.max(total - 12, total * 0.6);
+    const n = Math.max(4, Math.round(zigLen / 8));
+    const step = zigLen / n;
+    const pts: Pt[] = [a];
+    for (let i = 1; i < n; i++) {
+      const k = i % 2 ? 5 : -5;
+      pts.push([a[0] + ux * step * i - uy * k, a[1] + uy * step * i + ux * k]);
+    }
+    pts.push([a[0] + ux * zigLen, a[1] + uy * zigLen], b);
     return "M" + pts.map((p) => `${r(p[0])} ${r(p[1])}`).join(" L");
   }
   if (via) {

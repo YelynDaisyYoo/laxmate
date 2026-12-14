@@ -2,7 +2,7 @@
 
 import { Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type Diagram, type DiagramStep, type Frame, type Pt, frames as replay, goals, isDiagram, loopPaths, nearestGoal, pathFor, px, shorten, VIEW } from "@/lib/diagram";
+import { type Diagram, type DiagramStep, type Frame, type Pt, frames as replay, goals, isDiagram, lineKinds, type LineKind, loopPaths, nearestGoal, pathFor, px, shorten, VIEW } from "@/lib/diagram";
 
 // Fixed colours: the court reads the same on light and dark screens (see the RunVisual mockup).
 const C = {
@@ -121,6 +121,7 @@ export function DrillDiagram({ diagram, steps, tone = "light", initialStep = 0, 
           </button>
         ))}
       </div>
+      <Legend kinds={lineKinds(d)} dark={dark} />
       {text && !dark ? (
         <p className="text-[14px] leading-5" aria-live="polite">
           <strong>{step + 1}단계</strong> · {text.text}
@@ -143,7 +144,7 @@ function Court({ d, f, s, moved }: { d: Diagram; f: Frame; s: DiagramStep; moved
     <svg viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label={d.alt} className="block h-auto w-full">
       <defs>
         {(["navy", "cherry"] as const).map((k) => (
-          <marker key={k} id={`ah-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <marker key={k} id={`ah-${k}`} viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
             <path d="M0 0 L10 5 L0 10 z" fill={C[k]} />
           </marker>
         ))}
@@ -189,7 +190,11 @@ function Court({ d, f, s, moved }: { d: Diagram; f: Frame; s: DiagramStep; moved
           return <path key={`p${i}`} d={pathFor(from, shorten(p.via ?? from, to), p.via)} {...dash} />;
         })}
         {shotFrom && shotTo ? (
-          <path d={pathFor(shotFrom, shotTo)} fill="none" stroke={C.cherry} strokeWidth={2.5} strokeDasharray="3 5" strokeLinecap="round" markerEnd="url(#ah-cherry)" />
+          <g>
+            {/* a shot is a double line: a wide red stroke with a thin court-coloured core */}
+            <path d={pathFor(shotFrom, shotTo)} fill="none" stroke={C.cherry} strokeWidth={6} markerEnd="url(#ah-cherry)" />
+            <path d={pathFor(shotFrom, shorten(shotFrom, shotTo, 2.2))} fill="none" stroke={C.court} strokeWidth={2} />
+          </g>
         ) : null}
       </g>
 
@@ -250,5 +255,56 @@ function CourtLines({ court }: { court: Diagram["court"] }) {
         return <circle key={i} cx={x} cy={y} r={24} {...line} />;
       })}
     </g>
+  );
+}
+
+const LEGEND: Record<LineKind, string> = { run: "이동", dodge: "돌파(닷지)", pass: "패스", shot: "슈팅" };
+
+/** The line kinds this diagram uses, drawn the same way as on the court. */
+function Legend({ kinds, dark }: { kinds: LineKind[]; dark: boolean }) {
+  if (!kinds.length) return null;
+  return (
+    <ul aria-label="선 표시" className={"flex flex-wrap gap-x-4 gap-y-1 text-caption " + (dark ? "text-white/80" : "text-muted-foreground")}>
+      {kinds.map((k) => (
+        <li key={k} className="flex items-center gap-1.5">
+          <svg aria-hidden viewBox="0 0 34 12" width="34" height="12">
+            <LegendLine kind={k} />
+          </svg>
+          {LEGEND[k]}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function LegendLine({ kind }: { kind: LineKind }) {
+  const head = (fill: string) => <path d="M24 1 L33 6 L24 11 z" fill={fill} />;
+  if (kind === "run")
+    return (
+      <>
+        <path d="M1 6 L25 6" stroke={C.navy} strokeWidth={2.5} />
+        {head(C.navy)}
+      </>
+    );
+  if (kind === "dodge")
+    return (
+      <>
+        <path d="M1 6 L5 2 L9 10 L13 2 L17 10 L21 6 L25 6" fill="none" stroke={C.navy} strokeWidth={2} strokeLinejoin="round" />
+        {head(C.navy)}
+      </>
+    );
+  if (kind === "pass")
+    return (
+      <>
+        <path d="M1 6 L25 6" stroke={C.navy} strokeWidth={2.5} strokeDasharray="5 4" />
+        {head(C.navy)}
+      </>
+    );
+  return (
+    <>
+      <path d="M1 6 L25 6" stroke={C.cherry} strokeWidth={6} />
+      <path d="M1 6 L24 6" stroke={C.court} strokeWidth={2} />
+      {head(C.cherry)}
+    </>
   );
 }

@@ -42,7 +42,8 @@ describe("diagram frames", () => {
   it("draws straight, curved, zigzag and out-and-back paths", () => {
     expect(pathFor([0, 0], [100, 0])).toBe("M6 6 L352 6");
     expect(pathFor([0, 0], [100, 0], [50, 27])).toContain("Q");
-    expect(pathFor([0, 0], [100, 0], undefined, true).split("L")).toHaveLength(7);
+    expect(pathFor([0, 0], [100, 0], undefined, true).split("L").length).toBeGreaterThan(30);
+    expect(pathFor([0, 0], [10, 0], undefined, true).split("L").length).toBeGreaterThanOrEqual(5);
     expect(loopPaths([50, 30], [50, 3])).toHaveLength(2);
   });
 });
